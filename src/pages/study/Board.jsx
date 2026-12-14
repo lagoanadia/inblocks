@@ -75,11 +75,10 @@ export default function Board({ data, update, subjects }) {
       <span className="bd-ico" style={{ background: soft(TYPES[i.type].color, 30) }}><Icon name={TYPES[i.type].icon} size={17} color={TYPES[i.type].ink} strokeWidth={2} /></span>
       <span className="bd-body">
         <span className="bd-ct">{i.title}</span>
-        <span className="bd-meta">
+        {((tag && i.lane) || i.due) && <span className="bd-meta">
           {tag && i.lane && <span className="bd-type" style={{ background: colorOfLane(i.lane), color: '#fff' }}>{i.lane}</span>}
-          <span className="bd-type" style={{ background: soft(TYPES[i.type].color, 30), color: TYPES[i.type].ink }}>{TYPES[i.type].label}</span>
           {i.due && <small className={i.due < today && statusOf(i) !== 'done' ? 'is-late' : ''}>{when(i.due)}</small>}
-        </span>
+        </span>}
       </span>
       <button type="button" className="ag-ic bd-x" onClick={() => remove(i)} aria-label={`Quitar «${i.title}»`} title="Quitar"><Icon name="trash" size={14} /></button>
     </div>
