@@ -297,11 +297,6 @@ export default function UnitWorkspace({ data, update, subject, unit, route, go, 
           {tab === 'practicas' && (
             practice
               ? <div className="dt-open">
-                <div className="dt-bar">
-                  <button className="icon-btn" onClick={() => go({ ...route, tab: 'documentos', itemId: null })} aria-label="Volver a Documentos" title="Volver a Documentos"><Icon name="back" size={18} /></button>
-                  <b className="w-ellipsis">{data.notesName?.[practice.id] || practice.name}</b>
-                  <span className="dt-pill" style={{ background: '#FFE2C2', color: '#F08A24' }}>Práctica</span>
-                </div>
                 {split(<FilesPane key={`pf-${practice.id}`} files={practiceFiles} onChange={setPracticeFiles} label="Subir el PDF de esta práctica" onPickText={(t) => notesIn.current?.(t)} />,
                   <NotesPane key={practice.id} item={practice} kind="practice" unit={unit} subject={subject} data={data} update={update} notesIn={notesIn} label={`Apuntes de ${practice.name}`} />)}
               </div>
