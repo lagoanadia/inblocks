@@ -4951,3 +4951,6 @@ html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; }
 .pdfp-count.has-lead { flex: none; margin: 0 6px 0 10px; white-space: nowrap; }
 .file-tabs-top { padding: 8px 10px 0; display: flex; } .file-tabs-top .file-tabs { flex: 1; min-width: 0; }
 .files-pane { gap: 0; }
+
+/* La barra flotante del documento no tapa la primera línea: se deja su hueco arriba */
+.blocks-page:not(.nested) { padding-top: 62px; }
