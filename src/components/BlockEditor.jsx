@@ -943,10 +943,15 @@ export default function BlockEditor({ value, onChange, label = 'Documento', bar 
   return (
     <div className={nested ? 'blocks-nested' : 'card blocks'}>
       {!nested && <div className="blocks-bar"><span className={`doc-status ${saving ? 'on' : ''}`} role="status" aria-live="polite">{saving ? 'Guardando…' : ''}</span><span className={`hl-tool ${pen.on ? 'on' : ''}`} role="group" aria-label="Subrayador" onMouseDown={(e) => e.preventDefault()}>
-          <button type="button" className="hl-pen" aria-pressed={pen.on} title="Subrayador: pasa por el texto con el color elegido" aria-label="Subrayador" onClick={() => setPen((p) => ({ ...p, on: !p.on }))}><Icon name="marker" size={16} /></button>
-          {Object.entries(POSTIT_COLORS).map(([id, c]) => <button type="button" key={id} className={`hl-dot ${pen.on && pen.color === id ? 'on' : ''}`} style={{ background: c.bar }} title={c.label} aria-label={`Subrayar en ${c.label}`}
-            onClick={() => { setPen({ on: true, color: id }); applyPen(id) }} />)}
-          <button type="button" className={`hl-x ${pen.on && pen.color === 'none' ? 'on' : ''}`} title="Quitar el subrayado de lo que pases" aria-label="Quitar subrayado" onClick={() => { setPen({ on: true, color: 'none' }); applyPen('none') }}><Icon name="close" size={13} strokeWidth={2.8} /></button>
+          <button type="button" className="hl-pen" aria-pressed={pen.on} title="Subrayador: pasa por el texto con el color elegido" aria-label="Subrayador" onClick={() => setPen((p) => ({ ...p, on: !p.on }))}><Icon name="marker" size={16} /><i className="hl-under" style={{ background: pen.color === 'none' ? '#9AA0A6' : (POSTIT_COLORS[pen.color] ?? POSTIT_COLORS.amarillo).bar }} /></button>
+          {pen.on && (
+            <span className="hl-pop" role="group" aria-label="Color del subrayador">
+              {Object.entries(POSTIT_COLORS).map(([id, c]) => <button type="button" key={id} className={`hl-sw ${pen.color === id ? 'on' : ''}`} style={{ background: c.bar }} title={c.label} aria-label={`Subrayar en ${c.label}`}
+                onClick={() => { setPen({ on: true, color: id }); applyPen(id) }} />)}
+              <i className="hl-sep" aria-hidden="true" />
+              <button type="button" className={`hl-x ${pen.color === 'none' ? 'on' : ''}`} title="Goma: quita el subrayado de lo que pases" aria-label="Quitar subrayado" onClick={() => { setPen({ on: true, color: 'none' }); applyPen('none') }}><Icon name="erase" size={15} strokeWidth={2.2} /></button>
+            </span>
+          )}
         </span>{exportAs && <button type="button" className="pill pill-sm" onClick={() => setExporting(true)} title="Exportar a PDF" aria-label="Exportar a PDF"><Icon name="pdf" size={16} /></button>}{bar}</div>}
       {!nested && exporting && <ExportDialog title={exportAs.title} subtitle={exportAs.subtitle} blocks={blocks} onClose={() => setExporting(false)} />}
       <div ref={pageRef} className={`blocks-page ${nested ? 'nested' : ''} ${picking ? 'is-picking' : ''} ${pen.on ? 'pen-on' : ''}`} role="group" aria-label={label} onKeyDownCapture={onUndoKey} onScroll={trackHead} onPointerDownCapture={onPageDown} onFocus={rememberBlock} onKeyUp={rememberBlock} onClick={onPageClick} onDragOver={dragOverPage} onDragLeave={(e) => { if (drag?.foreign && !e.currentTarget.contains(e.relatedTarget)) setDrag(null) }} onDrop={(e) => { e.preventDefault(); if (drag?.foreign) e.stopPropagation(); dropDrag() }}>
