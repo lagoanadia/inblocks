@@ -4953,4 +4953,4 @@ html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; }
 .files-pane { gap: 0; }
 
 /* La barra flotante del documento no tapa la primera línea: se deja su hueco arriba */
-.blocks-page:not(.nested) { padding-top: 72px; }
+.blocks-page:not(.nested) { padding-top: 60px; }

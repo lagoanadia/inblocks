@@ -183,6 +183,7 @@ export default function BlockEditor({ value, onChange, label = 'Documento', bar 
   // Al abrir, se quitan los fondos blancos que se colaron al pegar de otras páginas (los subrayados propios no se tocan)
   const [blocks, setBlocks] = useState(() => cleanPasted(toBlocks(value)))
   const [focusId, setFocusId] = useState(null)
+  const [menuFor, setMenuFor] = useState(null) // bloque nuevo (desde el «+») donde hay que abrir el menú de tipos
   const lastId = useRef(null) // último bloque donde tuviste el cursor
   const [menu, setMenu] = useState(null) // { id, q, i, x, y }
   const [exporting, setExporting] = useState(false)
@@ -249,6 +250,15 @@ export default function BlockEditor({ value, onChange, label = 'Documento', bar 
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const patch = (id, p) => commit(blocksRef.current.map((b) => (b.id === id ? { ...b, ...p } : b)))
   const indexOf = (id) => blocks.findIndex((b) => b.id === id)
+  useEffect(() => {
+    if (!menuFor) return
+    const el = refs.current[menuFor]
+    if (!el) return
+    const r = el.getBoundingClientRect()
+    const z = parseFloat(getComputedStyle(el.closest('.d-app') ?? document.body).zoom) || 1
+    setMenu({ id: menuFor, q: '', i: 0, x: r.left / z, y: r.bottom / z })
+    setMenuFor(null)
+  }, [menuFor, blocks])
   const insertAt = (index, b) => { const n = [...blocks]; n.splice(index, 0, b); commit(n); setFocusId(b.id) }
   const insertAfter = (id, b) => insertAt(indexOf(id) + 1, b)
   // Dividir un Post-it en dos (del mismo color): lo que va desde el bloque elegido pasa a un Post-it nuevo justo debajo
@@ -980,7 +990,7 @@ export default function BlockEditor({ value, onChange, label = 'Documento', bar 
               {headLevel(b) > 0 && !nested && (
                 <button type="button" className={`row-fold ${b.collapsed ? 'on' : ''}`} onClick={(e) => { e.stopPropagation(); patch(b.id, { collapsed: !b.collapsed }) }} aria-expanded={!b.collapsed} aria-label={b.collapsed ? 'Desplegar el título' : 'Plegar el título'} title={b.collapsed ? 'Desplegar' : 'Plegar todo lo de debajo'}><Icon name={b.collapsed ? 'right' : 'down'} size={16} strokeWidth={2.6} /></button>
               )}
-              <button type="button" className="row-plus" onClick={(e) => { e.stopPropagation(); insertAt(indexOf(b.id) + (b.collapsed ? (foldedCount[b.id] ?? 0) : 0) + 1, b.collapsed ? { ...newBlock(), free: true } : newBlock()) }} aria-label="Añadir un bloque de texto debajo" title="Añadir un bloque debajo"><Icon name="plus" size={16} strokeWidth={2.6} /></button>
+              <button type="button" className="row-plus" onClick={(e) => { e.stopPropagation(); const nb = b.collapsed ? { ...newBlock(), free: true } : newBlock(); insertAt(indexOf(b.id) + (b.collapsed ? (foldedCount[b.id] ?? 0) : 0) + 1, nb); setMenuFor(nb.id) }} aria-label="Añadir un bloque de texto debajo" title="Añadir un bloque debajo"><Icon name="plus" size={16} strokeWidth={2.6} /></button>
               <button type="button" className="row-grip" draggable aria-label="Mover o abrir opciones del bloque" title="Arrastra para mover · pulsa para opciones"
                 onClick={(e) => { e.stopPropagation(); setRowUp(e.currentTarget.getBoundingClientRect().bottom > window.innerHeight * 0.5); setRowQ(''); setRowI(0); setRowMenu(rowMenu === b.id ? null : b.id) }}
                 onDragStart={(e) => { const grp = selectedGroup(); if (grp.length > 1 && grp.includes(b.id)) { startGroupDrag(e, grp, b.id); return } e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', b.id); const slot = e.currentTarget.closest('.block-slot'); if (slot) e.dataTransfer.setDragImage(slot, 0, 0); setRowMenu(null); setDrag({ id: b.id, over: null, after: false }); DRAGGING = { block: b, owner: me, detach: () => { const n = blocksRef.current.filter((x) => x.id !== b.id); commit(n.length ? n : [newBlock()]) }, resetOver: () => setDrag((d) => (d ? { ...d, over: null } : d)), finish: () => setDrag(null) } }}
