@@ -4939,7 +4939,7 @@ html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; }
 /* Subrayador: apagado es solo el rotulador; encendido, lleva la rayita del color elegido y salen las rayas de colores y la goma */
 .hl-pen { position: relative; background: var(--soft); } .hl-tool.on .hl-pen { background: var(--soft); color: var(--text); }
 .hl-under { position: absolute; left: 6px; right: 6px; bottom: 3px; height: 3px; border-radius: 2px; }
-.hl-pop { display: inline-flex; align-items: center; gap: 9px; padding: 0 4px 0 2px; animation: hlPop .14s var(--ease); }
+.hl-pop { display: inline-flex; align-items: center; gap: 9px; padding: 0 4px 0 10px; animation: hlPop .14s var(--ease); }
 .hl-sw { width: 24px; height: 13px; border: 0; border-radius: 5px; padding: 0; cursor: pointer; transition: transform .15s var(--ease); } .hl-sw:hover { transform: scale(1.12); } .hl-sw.on { outline: 2px solid var(--text); outline-offset: 2px; }
 .hl-sep { width: 1px; height: 18px; background: #DADCE0; }
 .hl-pop .hl-x { width: 24px; height: 24px; border: 0; background: transparent; }
