@@ -4917,7 +4917,7 @@ html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; }
 .bd-rowcards { flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; background: #F8F9FA; border-radius: 14px; padding: 8px; align-content: start; align-items: start; }
 .bd-rowcards .muted { align-self: center; }
 @media (max-width: 700px) { .bd-rail { width: 44px; } .bd-circ { width: 38px; height: 38px; font-size: 9.5px; } }
-.bd-card { position: relative; background: #FFFFFF; border-radius: 11px; border-left: 5px solid var(--c); padding: 7px 28px 7px 10px; font-size: 13px; box-shadow: 0 1px 3px rgba(0, 0, 0, .13); cursor: grab; display: flex; flex-direction: column; gap: 5px; }
+.bd-card { position: relative; background: #FFFFFF; border-radius: 11px; padding: 7px 28px 7px 8px; font-size: 13px; box-shadow: 0 1px 3px rgba(0, 0, 0, .13); cursor: grab; display: flex; align-items: center; gap: 9px; }
 .bd-card:active { cursor: grabbing; } .bd-card.is-dragging { opacity: .4; }
 .bd-ct { font-weight: 600; overflow-wrap: anywhere; }
 .bd-meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; } .bd-meta small { color: var(--muted); font-size: 11.5px; } .bd-meta small.is-late { color: #B3261E; font-weight: 600; }
@@ -4931,3 +4931,4 @@ html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; }
 .ag-dot.is-ring { background: #FFFFFF; border: 2.5px solid; width: 26px; height: 26px; margin: 2px; } .ag-dot.is-ring:hover { border-color: #3DDC97 !important; }
 .ag-dot.is-sq { width: 34px; height: 34px; border-radius: 11px; } .ag-dot.is-sq:hover { background: #C6E8D3 !important; }
 .ag-sig { color: #FFFFFF; font-weight: 700; font-size: 12px; border-radius: 99px; padding: 3px 12px; min-width: 48px; text-align: center; white-space: nowrap; }
+.bd-ico { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; flex: none; } .bd-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }

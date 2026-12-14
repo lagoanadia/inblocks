@@ -18,7 +18,7 @@ const COLS = [
 /**
  * Tablero de gestión. A la izquierda, círculos: «Todo» (vista general) y uno por tipo (tareas, entregas, exámenes).
  * Cada vista tiene tres columnas (Por hacer · En proceso · Hecho); las tarjetas llevan la sigla de su asignatura si la tienen.
- * La vista general («Todo») muestra solo «En proceso» y «Hecho».
+ * La vista general («Todo») muestra las tres columnas con todo mezclado; cada tarjeta lleva el icono de su tipo, como en «Pendiente».
  * Las tarjetas son las tareas, entregas y exámenes; se arrastran entre columnas.
  * Cada elemento guarda `status` ('todo' | 'doing'); «Hecho» es el done/tick de siempre (solo se ven los de los últimos 7 días).
  * Con «+» de una celda se crea una tarea rápida en esa asignatura y columna.
@@ -72,11 +72,14 @@ export default function Board({ data, update, subjects }) {
   const card = (i, { tag = false, drag = true } = {}) => (
     <div key={key(i)} className={`bd-card ${dragKey === key(i) ? 'is-dragging' : ''}`} draggable={drag} style={{ '--c': TYPES[i.type].color }}
       onDragStart={(e) => { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', i.id); setDragKey(key(i)) }} onDragEnd={() => { setDragKey(null); setOver(null) }}>
-      <span className="bd-ct">{i.title}</span>
-      <span className="bd-meta">
-        {tag && i.lane && <span className="bd-type" style={{ background: colorOfLane(i.lane), color: '#fff' }}>{i.lane}</span>}
-        <span className="bd-type" style={{ background: soft(TYPES[i.type].color, 30), color: TYPES[i.type].ink }}>{TYPES[i.type].label}</span>
-        {i.due && <small className={i.due < today && statusOf(i) !== 'done' ? 'is-late' : ''}>{when(i.due)}</small>}
+      <span className="bd-ico" style={{ background: soft(TYPES[i.type].color, 30) }}><Icon name={TYPES[i.type].icon} size={17} color={TYPES[i.type].ink} strokeWidth={2} /></span>
+      <span className="bd-body">
+        <span className="bd-ct">{i.title}</span>
+        <span className="bd-meta">
+          {tag && i.lane && <span className="bd-type" style={{ background: colorOfLane(i.lane), color: '#fff' }}>{i.lane}</span>}
+          <span className="bd-type" style={{ background: soft(TYPES[i.type].color, 30), color: TYPES[i.type].ink }}>{TYPES[i.type].label}</span>
+          {i.due && <small className={i.due < today && statusOf(i) !== 'done' ? 'is-late' : ''}>{when(i.due)}</small>}
+        </span>
       </span>
       <button type="button" className="ag-ic bd-x" onClick={() => remove(i)} aria-label={`Quitar «${i.title}»`} title="Quitar"><Icon name="trash" size={14} /></button>
     </div>
@@ -128,7 +131,7 @@ export default function Board({ data, update, subjects }) {
               {columns(visible.filter((i) => i.type === cur), { tag: true, canAdd: cur === 'tarea' })}
             </>
           ) : (
-            columns(visible, { tag: true, only: ['doing', 'done'] })
+            columns(visible, { tag: true })
           )}
         </div>
       </div>
