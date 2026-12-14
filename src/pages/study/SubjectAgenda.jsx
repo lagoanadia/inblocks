@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import Icon from '../../components/Icon.jsx'
 import DatePicker from '../../components/DatePicker.jsx'
+import Select from '../../components/Select.jsx'
 import { daysUntil, formatShort, todayISO } from '../../lib/dates.js'
 import { soft } from './helpers.js'
 
@@ -12,15 +13,17 @@ const TYPES = {
 }
 
 /**
- * Entregas, exámenes y tareas de UNA asignatura en un solo widget.
+ * Entregas, exámenes y tareas en un solo widget: de UNA asignatura (`subject`) o de todas (sin `subject`, con la sigla en cada fila).
+ * Cada fila lleva su estado (Por hacer / En proceso), el mismo que usa el Tablero.
  * Tres contadores grandes (entregas, exámenes, tareas) que sirven de filtro y una lista por fecha.
  * El círculo de color marca como hecho: queda abajo en «Hechas» (se recupera con un toque) y al salir de la pantalla pasa a hecho de verdad.
  * Los exámenes que ya pasaron de fecha desaparecen solos.
  * Datos: data.assignments (entregas y exámenes, kind 'examen') y data.tasks (tareas).
  */
-export default function SubjectAgenda({ data, update, subject }) {
+export default function SubjectAgenda({ data, update, subject = null, subjects = [] }) {
   const today = todayISO()
-  const short = subject.short
+  const short = subject?.short ?? null // null = todas las asignaturas
+  const colorOf = (c) => subjects.find((x) => x.short === c)?.color ?? '#9AA0A6'
   const [filter, setFilter] = useState('all') // all | entrega | examen | tarea
   const [form, setForm] = useState(null) // null cerrado · { id?, type, title, due }
   const upd = useRef(update)
@@ -49,8 +52,8 @@ export default function SubjectAgenda({ data, update, subject }) {
   // Todo junto, con su tipo
   const taskCourse = (t) => (t.courses?.length ? t.courses[0] : t.course)
   const items = [
-    ...(data.assignments ?? []).filter((a) => a.course === short).map((a) => ({ ...a, type: a.kind === 'examen' ? 'examen' : 'entrega' })),
-    ...(data.tasks ?? []).filter((t) => taskCourse(t) === short).map((t) => ({ ...t, type: 'tarea' })),
+    ...(data.assignments ?? []).filter((a) => !short || a.course === short).map((a) => ({ ...a, type: a.kind === 'examen' ? 'examen' : 'entrega' })),
+    ...(data.tasks ?? []).filter((t) => !short || taskCourse(t) === short).map((t) => ({ ...t, type: 'tarea' })),
   ]
   const byDate = (a, b) => (a.due ?? '9999').localeCompare(b.due ?? '9999')
   const live = items.filter((i) => !i.done && !i.tick && !(i.type === 'examen' && i.due < today)).sort(byDate)
@@ -64,19 +67,20 @@ export default function SubjectAgenda({ data, update, subject }) {
   const tick = (i) => patch(i, { tick: true, tickAt: today })
   const untick = (i) => patch(i, { tick: false, tickAt: null })
   const remove = (i) => update((d) => ({ ...d, [collection(i)]: (d[collection(i)] ?? []).filter((x) => x.id !== i.id) }))
-  const openForm = (i) => setForm(i ? { id: i.id, type: i.type, title: i.title, due: i.due ?? '' } : { type: filter === 'all' ? 'tarea' : filter, title: '', due: '' })
+  const openForm = (i) => setForm(i ? { id: i.id, type: i.type, title: i.title, due: i.due ?? '', course: short ?? (i.type === 'tarea' ? taskCourse(i) : i.course) ?? '' } : { type: filter === 'all' ? 'tarea' : filter, title: '', due: '', course: short ?? subjects[0]?.short ?? '' })
 
   const needsDate = form && form.type !== 'tarea'
-  const canSave = form && form.title.trim() && (!needsDate || form.due)
+  const canSave = form && form.title.trim() && (!needsDate || (form.due && form.course))
   const save = (e) => {
     e.preventDefault()
     if (!canSave) return
     const title = form.title.trim()
     const due = form.due || null
+    const course = form.course || null
     if (form.type === 'tarea') {
-      update((d) => ({ ...d, tasks: form.id ? (d.tasks ?? []).map((t) => (t.id === form.id ? { ...t, title, due } : t)) : [...(d.tasks ?? []), { id: crypto.randomUUID(), courses: [short], course: short, title, due, done: false }] }))
+      update((d) => ({ ...d, tasks: form.id ? (d.tasks ?? []).map((t) => (t.id === form.id ? { ...t, title, due, courses: course ? [course] : [], course } : t)) : [...(d.tasks ?? []), { id: crypto.randomUUID(), courses: course ? [course] : [], course, title, due, done: false }] }))
     } else {
-      update((d) => ({ ...d, assignments: form.id ? (d.assignments ?? []).map((a) => (a.id === form.id ? { ...a, title, due } : a)) : [...(d.assignments ?? []), { id: crypto.randomUUID(), course: short, title, due, kind: form.type === 'examen' ? 'examen' : 'practica', done: false }] }))
+      update((d) => ({ ...d, assignments: form.id ? (d.assignments ?? []).map((a) => (a.id === form.id ? { ...a, title, due, course } : a)) : [...(d.assignments ?? []), { id: crypto.randomUUID(), course, title, due, kind: form.type === 'examen' ? 'examen' : 'practica', done: false }] }))
     }
     setForm(null)
   }
@@ -108,6 +112,7 @@ export default function SubjectAgenda({ data, update, subject }) {
             </span>
           )}
           <input autoFocus value={form.title} maxLength={60} placeholder={form.type === 'tarea' ? 'Qué hay que hacer' : form.type === 'examen' ? 'Qué examen es' : 'Qué hay que entregar'} onChange={(e) => setForm({ ...form, title: e.target.value })} aria-label="Título" />
+          {!short && <Select value={form.course} label="Asignatura" onChange={(v) => setForm({ ...form, course: v })} options={[...(form.type === 'tarea' ? [{ value: '', label: 'Sin asignatura' }] : []), ...subjects.map((x) => ({ value: x.short, label: x.short, color: x.color }))]} />}
           <DatePicker value={form.due} onChange={(v) => setForm({ ...form, due: v })} label="Fecha" placeholder={needsDate ? 'Fecha' : 'Sin fecha'} color={TYPES[form.type].color} />
           <button className="icon-btn on" disabled={!canSave} aria-label="Guardar" title="Guardar"><Icon name="check" size={18} /></button>
         </form>
@@ -120,7 +125,8 @@ export default function SubjectAgenda({ data, update, subject }) {
           return (
             <li key={`${i.type}-${i.id}`} className="ag-row" style={{ '--c': t.color }}>
               <button type="button" className="ag-dot" style={{ background: t.color }} onClick={() => tick(i)} aria-label={`Marcar «${i.title}» como hecha`} title="Marcar como hecha"><Icon name={t.icon} size={15} color="#fff" strokeWidth={2.4} /></button>
-              <span className="ag-t"><b className="w-ellipsis">{i.title}</b><small>{t.label}{i.due ? ` · ${formatShort(i.due)}` : ''}</small></span>
+              <span className="ag-t"><b className="w-ellipsis">{i.title}</b><small>{!short && <b className="ag-sub" style={{ background: colorOf(i.type === 'tarea' ? taskCourse(i) : i.course) }}>{(i.type === 'tarea' ? taskCourse(i) : i.course) || 'Sin asignatura'}</b>}{t.label}{i.due ? ` · ${formatShort(i.due)}` : ''}</small></span>
+              <button type="button" className={`ag-state ${i.status === 'doing' ? 'is-doing' : ''}`} onClick={() => patch(i, { status: i.status === 'doing' ? 'todo' : 'doing' })} aria-label={`Cambiar el estado de «${i.title}»`} title="Cambiar de estado">{i.status === 'doing' ? 'En proceso' : 'Por hacer'}</button>
               {i.due && <span className={`ag-pill ${late ? 'is-late' : ''}`} style={late ? undefined : { background: soft(t.color, 30), color: t.ink }}>{daysText(i.due)}</span>}
               <button className="ag-ic" onClick={() => openForm(i)} aria-label={`Editar «${i.title}»`} title="Editar"><Icon name="pen" size={15} /></button>
               <button className="ag-ic" onClick={() => remove(i)} aria-label={`Eliminar «${i.title}»`} title="Eliminar"><Icon name="trash" size={15} /></button>

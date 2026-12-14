@@ -11,13 +11,12 @@ import Schedule from './Schedule.jsx'
 import Tools from './Tools.jsx'
 import Tasks from './Tasks.jsx'
 import Board from './Board.jsx'
+import SubjectAgenda from './SubjectAgenda.jsx'
 
 const DEFAULT_BLOCKS = [
-  { id: 'entregas', type: 'entregas', span: 1 },
-  { id: 'examenes', type: 'examenes', span: 1 },
+  { id: 'pendiente', type: 'pendiente', span: 2 },
   { id: 'tools', type: 'tools', span: 1 },
   { id: 'note-1', type: 'note', span: 1 },
-  { id: 'tareas', type: 'tareas', span: 3 },
   { id: 'tablero', type: 'tablero', span: 3 },
   { id: 'schedule', type: 'schedule', span: 3 },
 ]
@@ -33,8 +32,8 @@ export function freeSpan(blocks) {
   return col > 0 ? 3 - col : 3
 }
 
-const LABELS = { entregas: 'Próximas entregas', examenes: 'Exámenes', tareas: 'Tareas', tablero: 'Tablero', tools: 'Herramientas', schedule: 'Horario' }
-const ICONS = { entregas: 'doc', examenes: 'exam', tareas: 'check', tablero: 'board', tools: 'link', schedule: 'clock' }
+const LABELS = { pendiente: 'Pendiente', entregas: 'Próximas entregas', examenes: 'Exámenes', tareas: 'Tareas', tablero: 'Tablero', tools: 'Herramientas', schedule: 'Horario' }
+const ICONS = { pendiente: 'check', entregas: 'doc', examenes: 'exam', tareas: 'check', tablero: 'board', tools: 'link', schedule: 'clock' }
 
 /**
  * Planificador de estudios: asignaturas arriba y debajo bloques que se pueden personalizar
@@ -78,6 +77,23 @@ export default function Planner({ data, update, openSubject }) {
     })
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Entregas, exámenes y tareas pasan a un solo widget «Pendiente»: se cambia una sola vez
+  useEffect(() => {
+    if (data.planner?.pendienteMerged) return
+    update((d) => {
+      const cur = d.planner?.blocks ?? DEFAULT_BLOCKS
+      const old = new Set(['entregas', 'examenes', 'tareas'])
+      const at = cur.findIndex((b) => old.has(b.type))
+      let next = cur
+      if (!cur.some((b) => b.type === 'pendiente')) {
+        const merged = { id: 'pendiente', type: 'pendiente', span: 3 }
+        const rest = cur.filter((b) => !old.has(b.type))
+        next = at === -1 ? [merged, ...rest] : [...rest.slice(0, at), merged, ...rest.slice(at)]
+      } else next = cur.filter((b) => !old.has(b.type))
+      return { ...d, planner: { ...(d.planner ?? {}), blocks: next, pendienteMerged: true } }
+    })
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
   const setBlocks = (fn) => update((d) => ({ ...d, planner: { ...(d.planner ?? {}), blocks: fn(d.planner?.blocks ?? DEFAULT_BLOCKS) } }))
   const dnd = useBlockDrag(setBlocks, editing)
   useExitEdit(editing, () => { setEditing(false); setAdding(false) }) // pulsar fuera termina la edición
@@ -99,6 +115,7 @@ export default function Planner({ data, update, openSubject }) {
   }
 
   const render = (b) => {
+    if (b.type === 'pendiente') return <SubjectAgenda data={data} update={update} subjects={subjects} />
     if (b.type === 'entregas') return <Deliveries data={data} update={update} subjects={subjects} />
     if (b.type === 'examenes') return <Deliveries data={data} update={update} subjects={subjects} exams />
     if (b.type === 'tareas') return <Tasks data={data} update={update} subjects={subjects} />

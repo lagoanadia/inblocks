@@ -154,7 +154,7 @@ export default function SubjectView({ data, update, subject, back, openUnit, onD
           </div>
         </section>
         <div className="subject-side">
-          <section className="card deliv-card"><SubjectAgenda data={data} update={update} subject={subject} /></section>
+          <section className="card deliv-card"><SubjectAgenda data={data} update={update} subject={subject} subjects={subjects} /></section>
         </div>
       </div>
 
