@@ -15,7 +15,7 @@ const TYPES = {
 /**
  * Entregas, exámenes y tareas en un solo widget: de UNA asignatura (`subject`) o de todas (sin `subject`, con la sigla en cada fila).
  * Cada fila lleva su estado (Por hacer / En proceso), el mismo que usa el Tablero.
- * Tres contadores grandes (entregas, exámenes, tareas) que sirven de filtro y una lista por fecha.
+ * Tres grupos (entregas, exámenes, tareas): cada uno con su contador grande y, debajo, sus filas por fecha.
  * El círculo de color marca como hecho: queda abajo en «Hechas» (se recupera con un toque) y al salir de la pantalla pasa a hecho de verdad.
  * Los exámenes que ya pasaron de fecha desaparecen solos.
  * El lápiz y la papelera de cada fila solo salen con el + de arriba abierto.
@@ -25,7 +25,6 @@ export default function SubjectAgenda({ data, update, subject = null, subjects =
   const today = todayISO()
   const short = subject?.short ?? null // null = todas las asignaturas
   const colorOf = (c) => subjects.find((x) => x.short === c)?.color ?? '#9AA0A6'
-  const [filter, setFilter] = useState('all') // all | entrega | examen | tarea
   const [form, setForm] = useState(null) // null cerrado · { id?, type, title, due }
   const upd = useRef(update)
   upd.current = update
@@ -59,9 +58,6 @@ export default function SubjectAgenda({ data, update, subject = null, subjects =
   const byDate = (a, b) => (a.due ?? '9999').localeCompare(b.due ?? '9999')
   const live = items.filter((i) => !i.done && !i.tick && !(i.type === 'examen' && i.due < today)).sort(byDate)
   const ticked = items.filter((i) => !i.done && i.tick).sort(byDate)
-  const count = (type) => live.filter((i) => i.type === type).length
-  const shown = live.filter((i) => filter === 'all' || i.type === filter)
-  const rows = shown
 
   const course = (i) => (i.type === 'tarea' ? taskCourse(i) : i.course) || null // asignatura solo si la has puesto tú
   const collection = (i) => (i.type === 'tarea' ? 'tasks' : 'assignments')
@@ -69,7 +65,7 @@ export default function SubjectAgenda({ data, update, subject = null, subjects =
   const tick = (i) => patch(i, { tick: true, tickAt: today })
   const untick = (i) => patch(i, { tick: false, tickAt: null })
   const remove = (i) => update((d) => ({ ...d, [collection(i)]: (d[collection(i)] ?? []).filter((x) => x.id !== i.id) }))
-  const openForm = (i) => setForm(i ? { id: i.id, type: i.type, title: i.title, due: i.due ?? '', course: short ?? (i.type === 'tarea' ? taskCourse(i) : i.course) ?? '' } : { type: filter === 'all' ? 'tarea' : filter, title: '', due: '', course: short ?? subjects[0]?.short ?? '' })
+  const openForm = (i) => setForm(i ? { id: i.id, type: i.type, title: i.title, due: i.due ?? '', course: short ?? (i.type === 'tarea' ? taskCourse(i) : i.course) ?? '' } : { type: 'tarea', title: '', due: '', course: short ?? subjects[0]?.short ?? '' })
 
   const needsDate = form && form.type !== 'tarea'
   const canSave = form && form.title.trim() && (!needsDate || (form.due && form.course))
@@ -96,14 +92,6 @@ export default function SubjectAgenda({ data, update, subject = null, subjects =
         <button className="icon-btn" onClick={() => (form ? setForm(null) : openForm(null))} aria-label="Añadir" title="Añadir"><Icon name={form ? 'close' : 'plus'} size={22} /></button>
       </div>
 
-      <div className="ag-tiles" role="group" aria-label="Filtrar por tipo">
-        {Object.entries(TYPES).map(([id, t]) => (
-          <button key={id} type="button" className={`ag-tile ${filter === id ? 'on' : ''}`} style={{ background: soft(t.color, filter === id ? 50 : 28), color: t.ink }} aria-pressed={filter === id} onClick={() => setFilter(filter === id ? 'all' : id)} title={filter === id ? 'Quitar el filtro' : `Ver solo ${t.plural.toLowerCase()}`}>
-            <b>{count(id)}</b><small>{t.plural}</small>
-          </button>
-        ))}
-      </div>
-
       {form && (
         <form className="ag-form" onSubmit={save} onKeyDown={(e) => e.key === 'Escape' && setForm(null)}>
           {!form.id && (
@@ -120,23 +108,32 @@ export default function SubjectAgenda({ data, update, subject = null, subjects =
         </form>
       )}
 
-      <ul className="ag-list">
-        {rows.map((i) => {
-          const t = TYPES[i.type]
-          const late = i.due && i.due < today
+      <div className="ag-groups">
+        {Object.entries(TYPES).map(([id, tp]) => {
+          const list = live.filter((i) => i.type === id)
           return (
-            <li key={`${i.type}-${i.id}`} className="ag-row" style={{ '--c': t.color }}>
-              <button type="button" className="ag-dot is-sq" style={{ background: soft(t.color, 30) }} onClick={() => tick(i)} aria-label={`Marcar «${i.title}» como hecha`} title="Marcar como hecha"><Icon name={t.icon} size={19} color={t.ink} strokeWidth={2} /></button>
-              <span className="ag-t"><b className="w-ellipsis">{i.title}</b><small>{t.label}{i.due ? ` · ${formatShort(i.due)}` : ''}</small></span>
-              {i.due && <span className={`ag-pill ${late ? 'is-late' : ''}`} style={late ? undefined : { background: soft(t.color, 30), color: t.ink }}>{daysText(i.due)}</span>}
-              {!short && course(i) && <span className="ag-sig" style={{ background: colorOf(course(i)) }}>{course(i)}</span>}
-              {form && <button className="ag-ic" onClick={() => openForm(i)} aria-label={`Editar «${i.title}»`} title="Editar"><Icon name="pen" size={15} /></button>}
-              {form && <button className="ag-ic" onClick={() => remove(i)} aria-label={`Eliminar «${i.title}»`} title="Eliminar"><Icon name="trash" size={15} /></button>}
-            </li>
+            <section key={id} className="ag-group" aria-label={tp.plural}>
+              <div className="ag-tile" style={{ background: soft(tp.color, 28), color: tp.ink }}><b>{list.length}</b><small>{tp.plural}</small></div>
+              <ul className="ag-list">
+          {list.map((i) => {
+            const t = TYPES[i.type]
+            const late = i.due && i.due < today
+            return (
+              <li key={`${i.type}-${i.id}`} className="ag-row" style={{ '--c': t.color }}>
+                <button type="button" className="ag-dot is-sq" style={{ background: soft(t.color, 30) }} onClick={() => tick(i)} aria-label={`Marcar «${i.title}» como hecha`} title="Marcar como hecha"><Icon name={t.icon} size={19} color={t.ink} strokeWidth={2} /></button>
+                <span className="ag-t"><b className="w-ellipsis">{i.title}</b>{i.due && <small>{formatShort(i.due)}</small>}</span>
+                {i.due && <span className={`ag-pill ${late ? 'is-late' : ''}`} style={late ? undefined : { background: soft(t.color, 30), color: t.ink }}>{daysText(i.due)}</span>}
+                {!short && course(i) && <span className="ag-sig" style={{ background: colorOf(course(i)) }}>{course(i)}</span>}
+                {form && <button className="ag-ic" onClick={() => openForm(i)} aria-label={`Editar «${i.title}»`} title="Editar"><Icon name="pen" size={15} /></button>}
+                {form && <button className="ag-ic" onClick={() => remove(i)} aria-label={`Eliminar «${i.title}»`} title="Eliminar"><Icon name="trash" size={15} /></button>}
+              </li>
+            )
+          })}
+              </ul>
+            </section>
           )
         })}
-      </ul>
-      {!rows.length && !form && <p className="muted">Nada pendiente.</p>}
+      </div>
 
       {ticked.length > 0 && !form && (
         <div className="deliv-done">
