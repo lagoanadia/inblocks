@@ -18,7 +18,7 @@ const COLS = [
 /**
  * Tablero de gestión. A la izquierda, círculos: «Todo» (vista general) y uno por tipo (tareas, entregas, exámenes).
  * Cada vista tiene tres columnas (Por hacer · En proceso · Hecho); las tarjetas llevan la sigla de su asignatura si la tienen.
- * La vista general («Todo») solo muestra lo que está en proceso.
+ * La vista general («Todo») muestra solo «En proceso» y «Hecho».
  * Las tarjetas son las tareas, entregas y exámenes; se arrastran entre columnas.
  * Cada elemento guarda `status` ('todo' | 'doing'); «Hecho» es el done/tick de siempre (solo se ven los de los últimos 7 días).
  * Con «+» de una celda se crea una tarea rápida en esa asignatura y columna.
@@ -81,9 +81,11 @@ export default function Board({ data, update, subjects }) {
       <button type="button" className="ag-ic bd-x" onClick={() => remove(i)} aria-label={`Quitar «${i.title}»`} title="Quitar"><Icon name="trash" size={14} /></button>
     </div>
   )
-  const columns = (list, { tag = false, canAdd = false } = {}) => (
-    <div className="bd-cols">
-      {COLS.map((c) => {
+  const columns = (list, { tag = false, canAdd = false, only = null } = {}) => {
+    const cols = only ? COLS.filter((c) => only.includes(c.id)) : COLS
+    return (
+    <div className="bd-cols" style={{ gridTemplateColumns: `repeat(${cols.length}, minmax(190px, 1fr))`, minWidth: cols.length * 200 }}>
+      {cols.map((c) => {
         const cl = list.filter((i) => statusOf(i) === c.id).sort(byDate)
         return (
           <div key={c.id} className="bd-colwrap">
@@ -103,9 +105,9 @@ export default function Board({ data, update, subjects }) {
         )
       })}
     </div>
-  )
+    )
+  }
 
-  const doing = visible.filter((i) => statusOf(i) === 'doing')
 
   return (
     <div className="tablero">
@@ -126,12 +128,7 @@ export default function Board({ data, update, subjects }) {
               {columns(visible.filter((i) => i.type === cur), { tag: true, canAdd: cur === 'tarea' })}
             </>
           ) : (
-            <>
-              <b className="bd-title" style={{ color: '#1F6FEB' }}>En proceso <small className="muted">{doing.length}</small></b>
-              {doing.length
-                ? <div className="bd-rowcards bd-general">{[...doing].sort(byDate).map((i) => card(i, { tag: true, drag: false }))}</div>
-                : <p className="muted">Nada en proceso. Arrastra una tarjeta a «En proceso» desde Tareas, Entregas o Exámenes.</p>}
-            </>
+            columns(visible, { tag: true, only: ['doing', 'done'] })
           )}
         </div>
       </div>
