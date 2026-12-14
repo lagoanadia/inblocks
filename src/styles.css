@@ -4914,9 +4914,6 @@ html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; }
 .bd-colh { font-size: 13px; font-weight: 700; padding: 0 4px; } .bd-colh small { color: var(--muted); font-weight: 600; }
 .bd-cell { border-radius: 14px; padding: 6px; display: flex; flex-direction: column; gap: 6px; min-height: 90px; transition: box-shadow .15s; }
 .bd-cell.is-over { box-shadow: inset 0 0 0 3px #3185FC; }
-.bd-rows { display: flex; flex-direction: column; gap: 8px; }
-.bd-row { display: flex; gap: 10px; align-items: stretch; }
-.bd-name { width: 46px; flex: none; writing-mode: vertical-rl; transform: rotate(180deg); display: flex; align-items: center; justify-content: center; border: none; border-radius: 14px; color: #FFFFFF; font: inherit; font-weight: 700; font-size: 12.5px; letter-spacing: .5px; padding: 8px 0; min-height: 64px; cursor: pointer; }
 .bd-rowcards { flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; background: #F8F9FA; border-radius: 14px; padding: 8px; align-content: start; align-items: start; }
 .bd-rowcards .muted { align-self: center; }
 @media (max-width: 700px) { .bd-rail { width: 44px; } .bd-circ { width: 38px; height: 38px; font-size: 9.5px; } }

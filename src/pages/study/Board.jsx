@@ -5,9 +5,9 @@ import { soft } from './helpers.js'
 
 /** Tipos de tarjeta: color y etiqueta. */
 const TYPES = {
-  entrega: { label: 'Entrega', color: '#E84855', ink: '#B3261E' },
-  examen: { label: 'Examen', color: '#3185FC', ink: '#1F6FEB' },
-  tarea: { label: 'Tarea', color: '#F59E0B', ink: '#B45309' },
+  entrega: { label: 'Entrega', plural: 'Entregas', icon: 'doc', color: '#E84855', ink: '#B3261E' },
+  examen: { label: 'Examen', plural: 'Exámenes', icon: 'cap', color: '#3185FC', ink: '#1F6FEB' },
+  tarea: { label: 'Tarea', plural: 'Tareas', icon: 'tasks', color: '#F59E0B', ink: '#B45309' },
 }
 const COLS = [
   { id: 'todo', label: 'Por hacer', bg: '#ECEEF1', ink: '#202124' },
@@ -16,19 +16,17 @@ const COLS = [
 ]
 
 /**
- * Tablero de gestión. A la izquierda, círculos: «Todo» (vista general) y uno por asignatura.
- * Al tocar una asignatura se abre su tablero con tres columnas (Por hacer · En proceso · Hecho).
- * La vista general tiene dos formas: «En proceso» por asignatura (una fila cada una) o las tres columnas con todas mezcladas.
+ * Tablero de gestión. A la izquierda, círculos: «Todo» (vista general) y uno por tipo (tareas, entregas, exámenes).
+ * Cada vista tiene tres columnas (Por hacer · En proceso · Hecho); las tarjetas llevan la sigla de su asignatura si la tienen.
+ * La vista general («Todo») solo muestra lo que está en proceso.
  * Las tarjetas son las tareas, entregas y exámenes; se arrastran entre columnas.
  * Cada elemento guarda `status` ('todo' | 'doing'); «Hecho» es el done/tick de siempre (solo se ven los de los últimos 7 días).
  * Con «+» de una celda se crea una tarea rápida en esa asignatura y columna.
  */
 export default function Board({ data, update, subjects }) {
   const today = todayISO()
-  const [sel, setSelState] = useState(() => { try { return localStorage.getItem('boardSel') ?? '' } catch { return '' } }) // '' = general · sigla de asignatura · '#otras'
+  const [sel, setSelState] = useState(() => { try { const v = localStorage.getItem('boardSel'); return TYPES[v] ? v : '' } catch { return '' } }) // '' = general · 'tarea' | 'entrega' | 'examen'
   const setSel = (v) => { setSelState(v); try { localStorage.setItem('boardSel', v) } catch { /* sin almacenamiento */ } }
-  const [gen, setGenState] = useState(() => { try { return localStorage.getItem('boardGen') === 'cols' ? 'cols' : 'rows' } catch { return 'rows' } })
-  const setGen = (v) => { setGenState(v); try { localStorage.setItem('boardGen', v) } catch { /* sin almacenamiento */ } }
   const [dragKey, setDragKey] = useState(null)
   const [over, setOver] = useState(null)
   const [adding, setAdding] = useState(null) // { col, title }
@@ -44,11 +42,8 @@ export default function Board({ data, update, subjects }) {
   const recent = (i) => statusOf(i) !== 'done' || (i.doneAt ?? i.tickAt ?? today) >= addDays(today, -7)
   const visible = items.filter(recent)
   const key = (i) => `${i.type}:${i.id}`
-  const hasLoose = visible.some((i) => !i.lane)
-  const lanes = [...subjects.map((s) => ({ short: s.short, name: s.short, color: s.color })), ...(hasLoose ? [{ short: '', name: 'Otras', color: '#80868B' }] : [])]
-  const laneKey = (l) => l.short || '#otras'
-  const cur = lanes.find((l) => laneKey(l) === sel) // undefined = vista general
-  const colorOfLane = (short) => lanes.find((l) => l.short === short)?.color ?? '#80868B'
+  const cur = TYPES[sel] ? sel : null // tipo abierto (null = vista general)
+  const colorOfLane = (short) => subjects.find((x) => x.short === short)?.color ?? '#80868B'
 
   const collection = (i) => (i.type === 'tarea' ? 'tasks' : 'assignments')
   const setStatus = (i, s) => update((d) => ({
@@ -67,8 +62,7 @@ export default function Board({ data, update, subjects }) {
     e.preventDefault()
     if (!adding?.title.trim()) return
     const done = adding.col === 'done'
-    const lane = cur?.short ?? ''
-    update((d) => ({ ...d, tasks: [...(d.tasks ?? []), { id: crypto.randomUUID(), courses: lane ? [lane] : [], course: lane || null, title: adding.title.trim(), due: null, status: adding.col, done, doneAt: done ? today : null }] }))
+    update((d) => ({ ...d, tasks: [...(d.tasks ?? []), { id: crypto.randomUUID(), courses: [], course: null, title: adding.title.trim(), due: null, status: adding.col, done, doneAt: done ? today : null }] }))
     setAdding(null)
   }
   const when = (d) => { const n = daysUntil(d, today); return n < 0 ? `hace ${-n} d` : n === 0 ? 'hoy' : n === 1 ? 'mañana' : n < 7 ? formatShort(d).split(' ')[0] : `${n} d` }
@@ -80,7 +74,7 @@ export default function Board({ data, update, subjects }) {
       onDragStart={(e) => { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', i.id); setDragKey(key(i)) }} onDragEnd={() => { setDragKey(null); setOver(null) }}>
       <span className="bd-ct">{i.title}</span>
       <span className="bd-meta">
-        {tag && <span className="bd-type" style={{ background: colorOfLane(i.lane), color: '#fff' }}>{i.lane || 'Otras'}</span>}
+        {tag && i.lane && <span className="bd-type" style={{ background: colorOfLane(i.lane), color: '#fff' }}>{i.lane}</span>}
         <span className="bd-type" style={{ background: soft(TYPES[i.type].color, 30), color: TYPES[i.type].ink }}>{TYPES[i.type].label}</span>
         {i.due && <small className={i.due < today && statusOf(i) !== 'done' ? 'is-late' : ''}>{when(i.due)}</small>}
       </span>
@@ -117,40 +111,28 @@ export default function Board({ data, update, subjects }) {
     <div className="tablero">
       <div className="deliv-head">
         <h2 className="page-h2"><span className="dot-study" aria-hidden="true" />Planificador</h2>
-        {!cur && (
-          <span className="tk-switch" role="group" aria-label="Vista general">
-            <button type="button" className={gen === 'rows' ? 'on' : ''} onClick={() => setGen('rows')} aria-pressed={gen === 'rows'}>En proceso</button>
-            <button type="button" className={gen === 'cols' ? 'on' : ''} onClick={() => setGen('cols')} aria-pressed={gen === 'cols'}>Columnas</button>
-          </span>
-        )}
       </div>
       <div className="bd-layout">
         <nav className="bd-rail" aria-label="Asignaturas">
           <button type="button" className={`bd-circ ${!cur ? 'on' : ''}`} style={{ background: '#202124' }} onClick={() => { setSel(''); setAdding(null) }} aria-pressed={!cur} title="Todo">Todo</button>
-          {lanes.map((l) => (
-            <button key={laneKey(l)} type="button" className={`bd-circ ${cur === l ? 'on' : ''}`} style={{ background: l.color, '--ring': `${l.color}66` }} onClick={() => { setSel(laneKey(l)); setAdding(null) }} aria-pressed={cur === l} title={l.name}>{l.name}</button>
+          {Object.entries(TYPES).map(([id, t]) => (
+            <button key={id} type="button" className={`bd-circ ${cur === id ? 'on' : ''}`} style={{ background: t.color, '--ring': `${t.color}66` }} onClick={() => { setSel(id); setAdding(null) }} aria-pressed={cur === id} title={t.plural}><Icon name={t.icon} size={20} color="#FFFFFF" strokeWidth={2.2} /></button>
           ))}
         </nav>
         <div className="bd-main">
           {cur ? (
             <>
-              <b className="bd-title" style={{ color: cur.color }}>{cur.name}</b>
-              {columns(visible.filter((i) => i.lane === cur.short), { canAdd: true })}
+              <b className="bd-title" style={{ color: TYPES[cur].ink }}>{TYPES[cur].plural}</b>
+              {columns(visible.filter((i) => i.type === cur), { tag: true, canAdd: cur === 'tarea' })}
             </>
-          ) : gen === 'cols' ? columns(visible, { tag: true })
-            : (
-              <div className="bd-rows">
-                {lanes.map((l) => {
-                  const list = doing.filter((i) => i.lane === l.short).sort(byDate)
-                  return (
-                    <div key={laneKey(l)} className="bd-row">
-                      <button type="button" className="bd-name" style={{ background: l.color }} onClick={() => setSel(laneKey(l))} title={`Abrir ${l.name}`}>{l.name}</button>
-                      <div className="bd-rowcards">{list.length ? list.map((i) => card(i, { drag: false })) : <small className="muted">Nada en proceso</small>}</div>
-                    </div>
-                  )
-                })}
-              </div>
-            )}
+          ) : (
+            <>
+              <b className="bd-title" style={{ color: '#1F6FEB' }}>En proceso <small className="muted">{doing.length}</small></b>
+              {doing.length
+                ? <div className="bd-rowcards bd-general">{[...doing].sort(byDate).map((i) => card(i, { tag: true, drag: false }))}</div>
+                : <p className="muted">Nada en proceso. Arrastra una tarjeta a «En proceso» desde Tareas, Entregas o Exámenes.</p>}
+            </>
+          )}
         </div>
       </div>
       {!subjects.length && <p className="muted">Añade una asignatura para empezar el planificador.</p>}
