@@ -32,7 +32,7 @@ export function freeSpan(blocks) {
   return col > 0 ? 3 - col : 3
 }
 
-const LABELS = { pendiente: 'Pendiente', entregas: 'Próximas entregas', examenes: 'Exámenes', tareas: 'Tareas', tablero: 'Tablero', tools: 'Herramientas', schedule: 'Horario' }
+const LABELS = { pendiente: 'Pendiente', entregas: 'Próximas entregas', examenes: 'Exámenes', tareas: 'Tareas', tablero: 'Planificador', tools: 'Herramientas', schedule: 'Horario' }
 const ICONS = { pendiente: 'check', entregas: 'doc', examenes: 'exam', tareas: 'check', tablero: 'board', tools: 'link', schedule: 'clock' }
 
 /**

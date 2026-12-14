@@ -116,7 +116,7 @@ export default function Board({ data, update, subjects }) {
   return (
     <div className="tablero">
       <div className="deliv-head">
-        <h2 className="page-h2"><span className="dot-study" aria-hidden="true" />Tablero</h2>
+        <h2 className="page-h2"><span className="dot-study" aria-hidden="true" />Planificador</h2>
         {!cur && (
           <span className="tk-switch" role="group" aria-label="Vista general">
             <button type="button" className={gen === 'rows' ? 'on' : ''} onClick={() => setGen('rows')} aria-pressed={gen === 'rows'}>En proceso</button>
@@ -153,7 +153,7 @@ export default function Board({ data, update, subjects }) {
             )}
         </div>
       </div>
-      {!subjects.length && <p className="muted">Añade una asignatura para empezar el tablero.</p>}
+      {!subjects.length && <p className="muted">Añade una asignatura para empezar el planificador.</p>}
     </div>
   )
 }
