@@ -4934,4 +4934,5 @@ html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; }
 .bd-ico { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; flex: none; } .bd-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .ag-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; align-items: start; }
 .ag-group { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-.ag-tile { border-radius: 16px; padding: 9px 12px; display: flex; flex-direction: column; } .ag-tile b { font-size: 26px; line-height: 1; font-weight: 700; } .ag-tile small { font-size: 12px; opacity: .85; margin-top: 2px; }
+.ag-tile { border: none; font: inherit; text-align: left; border-radius: 16px; padding: 9px 12px; display: flex; flex-direction: column; } .ag-tile b { font-size: 26px; line-height: 1; font-weight: 700; } .ag-tile small { font-size: 12px; opacity: .85; margin-top: 2px; }
+.ag-tiles { display: flex; gap: 8px; } .ag-tiles .ag-tile { flex: 1; cursor: pointer; transition: transform .15s var(--ease), box-shadow .15s; } .ag-tiles .ag-tile:hover { transform: translateY(-1px); } .ag-tiles .ag-tile.on { box-shadow: inset 0 0 0 2px currentColor; }

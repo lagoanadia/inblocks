@@ -115,7 +115,7 @@ export default function Planner({ data, update, openSubject }) {
   }
 
   const render = (b) => {
-    if (b.type === 'pendiente') return <SubjectAgenda data={data} update={update} subjects={subjects} />
+    if (b.type === 'pendiente') return <SubjectAgenda data={data} update={update} subjects={subjects} grouped={b.span >= 2} />
     if (b.type === 'entregas') return <Deliveries data={data} update={update} subjects={subjects} />
     if (b.type === 'examenes') return <Deliveries data={data} update={update} subjects={subjects} exams />
     if (b.type === 'tareas') return <Tasks data={data} update={update} subjects={subjects} />
