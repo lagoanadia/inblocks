@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import Icon from '../../components/Icon.jsx'
 import DatePicker from '../../components/DatePicker.jsx'
-import { daysUntil, formatLong, formatShort, todayISO } from '../../lib/dates.js'
+import { daysUntil, formatShort, todayISO } from '../../lib/dates.js'
 import { soft } from './helpers.js'
 
 /** Tipos del widget: color, icono y etiqueta. */
@@ -13,7 +13,7 @@ const TYPES = {
 
 /**
  * Entregas, exámenes y tareas de UNA asignatura en un solo widget.
- * Filtros por tipo, el examen más cercano destacado con su cuenta atrás y una lista por fecha.
+ * Tres contadores grandes (entregas, exámenes, tareas) que sirven de filtro y una lista por fecha.
  * El círculo de color marca como hecho: queda abajo en «Hechas» (se recupera con un toque) y al salir de la pantalla pasa a hecho de verdad.
  * Los exámenes que ya pasaron de fecha desaparecen solos.
  * Datos: data.assignments (entregas y exámenes, kind 'examen') y data.tasks (tareas).
@@ -57,9 +57,7 @@ export default function SubjectAgenda({ data, update, subject }) {
   const ticked = items.filter((i) => !i.done && i.tick).sort(byDate)
   const count = (type) => live.filter((i) => i.type === type).length
   const shown = live.filter((i) => filter === 'all' || i.type === filter)
-  // El examen más cercano (que aún no ha pasado) va destacado arriba
-  const hero = filter === 'all' || filter === 'examen' ? live.find((i) => i.type === 'examen') : null
-  const rows = shown.filter((i) => i !== hero)
+  const rows = shown
 
   const collection = (i) => (i.type === 'tarea' ? 'tasks' : 'assignments')
   const patch = (i, p) => update((d) => ({ ...d, [collection(i)]: (d[collection(i)] ?? []).map((x) => (x.id === i.id ? { ...x, ...p } : x)) }))
@@ -84,7 +82,6 @@ export default function SubjectAgenda({ data, update, subject }) {
   }
 
   const daysText = (d) => { const n = daysUntil(d, today); return n < 0 ? `hace ${-n} d` : n === 0 ? 'hoy' : n === 1 ? 'mañana' : `${n} d` }
-  const heroN = hero ? daysUntil(hero.due, today) : 0
 
   return (
     <div className="ag">
@@ -93,10 +90,11 @@ export default function SubjectAgenda({ data, update, subject }) {
         <button className="icon-btn" onClick={() => (form ? setForm(null) : openForm(null))} aria-label="Añadir" title="Añadir"><Icon name={form ? 'close' : 'plus'} size={22} /></button>
       </div>
 
-      <div className="ag-seg" role="group" aria-label="Filtrar por tipo">
-        <button type="button" className={filter === 'all' ? 'on' : ''} aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>Todo {live.length}</button>
+      <div className="ag-tiles" role="group" aria-label="Filtrar por tipo">
         {Object.entries(TYPES).map(([id, t]) => (
-          <button key={id} type="button" className={filter === id ? 'on' : ''} aria-pressed={filter === id} onClick={() => setFilter(id)}>{t.plural} {count(id)}</button>
+          <button key={id} type="button" className={`ag-tile ${filter === id ? 'on' : ''}`} style={{ background: soft(t.color, filter === id ? 50 : 28), color: t.ink }} aria-pressed={filter === id} onClick={() => setFilter(filter === id ? 'all' : id)} title={filter === id ? 'Quitar el filtro' : `Ver solo ${t.plural.toLowerCase()}`}>
+            <b>{count(id)}</b><small>{t.plural}</small>
+          </button>
         ))}
       </div>
 
@@ -115,15 +113,6 @@ export default function SubjectAgenda({ data, update, subject }) {
         </form>
       )}
 
-      {hero && !form && (
-        <div className={`ag-hero ${heroN < 0 ? 'is-late' : ''}`} style={{ background: soft(TYPES.examen.color, 30) }}>
-          <b className="ag-hero-n">{heroN === 0 ? 'HOY' : heroN}</b>
-          <span className="ag-hero-t"><b>{hero.title}</b><small>{heroN === 0 ? 'examen' : heroN === 1 ? 'día para el examen' : 'días para el examen'} · {formatLong(hero.due)}</small></span>
-          <button className="ag-ic" onClick={() => openForm(hero)} aria-label={`Editar «${hero.title}»`} title="Editar"><Icon name="pen" size={15} /></button>
-          <button className="ag-ic" onClick={() => remove(hero)} aria-label={`Eliminar «${hero.title}»`} title="Eliminar"><Icon name="trash" size={15} /></button>
-        </div>
-      )}
-
       <ul className="ag-list">
         {rows.map((i) => {
           const t = TYPES[i.type]
@@ -139,7 +128,7 @@ export default function SubjectAgenda({ data, update, subject }) {
           )
         })}
       </ul>
-      {!rows.length && !hero && !form && <p className="muted">Nada pendiente.</p>}
+      {!rows.length && !form && <p className="muted">Nada pendiente.</p>}
 
       {ticked.length > 0 && !form && (
         <div className="deliv-done">

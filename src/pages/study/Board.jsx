@@ -16,16 +16,22 @@ const COLS = [
 ]
 
 /**
- * Tablero de gestión: un carril por asignatura y tres columnas (Por hacer · En proceso · Hecho).
- * Las tarjetas son las tareas, entregas y exámenes; se arrastran entre columnas dentro de su carril.
+ * Tablero de gestión. A la izquierda, círculos: «Todo» (vista general) y uno por asignatura.
+ * Al tocar una asignatura se abre su tablero con tres columnas (Por hacer · En proceso · Hecho).
+ * La vista general tiene dos formas: «En proceso» por asignatura (una fila cada una) o las tres columnas con todas mezcladas.
+ * Las tarjetas son las tareas, entregas y exámenes; se arrastran entre columnas.
  * Cada elemento guarda `status` ('todo' | 'doing'); «Hecho» es el done/tick de siempre (solo se ven los de los últimos 7 días).
  * Con «+» de una celda se crea una tarea rápida en esa asignatura y columna.
  */
 export default function Board({ data, update, subjects }) {
   const today = todayISO()
-  const [drag, setDrag] = useState(null) // { key, lane }
-  const [over, setOver] = useState(null) // 'lane|col'
-  const [adding, setAdding] = useState(null) // { lane, col, title }
+  const [sel, setSelState] = useState(() => { try { return localStorage.getItem('boardSel') ?? '' } catch { return '' } }) // '' = general · sigla de asignatura · '#otras'
+  const setSel = (v) => { setSelState(v); try { localStorage.setItem('boardSel', v) } catch { /* sin almacenamiento */ } }
+  const [gen, setGenState] = useState(() => { try { return localStorage.getItem('boardGen') === 'cols' ? 'cols' : 'rows' } catch { return 'rows' } })
+  const setGen = (v) => { setGenState(v); try { localStorage.setItem('boardGen', v) } catch { /* sin almacenamiento */ } }
+  const [dragKey, setDragKey] = useState(null)
+  const [over, setOver] = useState(null)
+  const [adding, setAdding] = useState(null) // { col, title }
 
   const taskCourse = (t) => (t.courses?.length ? t.courses[0] : t.course)
   const known = new Set(subjects.map((s) => s.short))
@@ -38,7 +44,11 @@ export default function Board({ data, update, subjects }) {
   const recent = (i) => statusOf(i) !== 'done' || (i.doneAt ?? i.tickAt ?? today) >= addDays(today, -7)
   const visible = items.filter(recent)
   const key = (i) => `${i.type}:${i.id}`
-  const lanes = [...subjects.map((s) => ({ short: s.short, color: s.color })), ...(visible.some((i) => !i.lane) ? [{ short: '', name: 'Otras', color: '#80868B' }] : [])]
+  const hasLoose = visible.some((i) => !i.lane)
+  const lanes = [...subjects.map((s) => ({ short: s.short, name: s.short, color: s.color })), ...(hasLoose ? [{ short: '', name: 'Otras', color: '#80868B' }] : [])]
+  const laneKey = (l) => l.short || '#otras'
+  const cur = lanes.find((l) => laneKey(l) === sel) // undefined = vista general
+  const colorOfLane = (short) => lanes.find((l) => l.short === short)?.color ?? '#80868B'
 
   const collection = (i) => (i.type === 'tarea' ? 'tasks' : 'assignments')
   const setStatus = (i, s) => update((d) => ({
@@ -48,64 +58,99 @@ export default function Board({ data, update, subjects }) {
       : { ...x, status: s, done: false, doneAt: null, tick: false, tickAt: null })),
   }))
   const remove = (i) => update((d) => ({ ...d, [collection(i)]: (d[collection(i)] ?? []).filter((x) => x.id !== i.id) }))
-  const drop = (lane, col) => {
-    const i = drag && visible.find((x) => key(x) === drag.key)
-    setDrag(null); setOver(null)
-    if (i && i.lane === lane && statusOf(i) !== col) setStatus(i, col)
+  const drop = (col) => {
+    const i = dragKey && visible.find((x) => key(x) === dragKey)
+    setDragKey(null); setOver(null)
+    if (i && statusOf(i) !== col) setStatus(i, col)
   }
   const create = (e) => {
     e.preventDefault()
     if (!adding?.title.trim()) return
     const done = adding.col === 'done'
-    update((d) => ({ ...d, tasks: [...(d.tasks ?? []), { id: crypto.randomUUID(), courses: adding.lane ? [adding.lane] : [], course: adding.lane || null, title: adding.title.trim(), due: null, status: adding.col, done, doneAt: done ? today : null }] }))
+    const lane = cur?.short ?? ''
+    update((d) => ({ ...d, tasks: [...(d.tasks ?? []), { id: crypto.randomUUID(), courses: lane ? [lane] : [], course: lane || null, title: adding.title.trim(), due: null, status: adding.col, done, doneAt: done ? today : null }] }))
     setAdding(null)
   }
   const when = (d) => { const n = daysUntil(d, today); return n < 0 ? `hace ${-n} d` : n === 0 ? 'hoy' : n === 1 ? 'mañana' : n < 7 ? formatShort(d).split(' ')[0] : `${n} d` }
+  const byDate = (a, b) => (a.due ?? '9999').localeCompare(b.due ?? '9999')
 
-  const count = (c) => visible.filter((i) => statusOf(i) === c).length
+  // Una tarjeta; con `tag` lleva la sigla de su asignatura (vista general)
+  const card = (i, { tag = false, drag = true } = {}) => (
+    <div key={key(i)} className={`bd-card ${dragKey === key(i) ? 'is-dragging' : ''}`} draggable={drag} style={{ '--c': TYPES[i.type].color }}
+      onDragStart={(e) => { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', i.id); setDragKey(key(i)) }} onDragEnd={() => { setDragKey(null); setOver(null) }}>
+      <span className="bd-ct">{i.title}</span>
+      <span className="bd-meta">
+        {tag && <span className="bd-type" style={{ background: colorOfLane(i.lane), color: '#fff' }}>{i.lane || 'Otras'}</span>}
+        <span className="bd-type" style={{ background: soft(TYPES[i.type].color, 30), color: TYPES[i.type].ink }}>{TYPES[i.type].label}</span>
+        {i.due && <small className={i.due < today && statusOf(i) !== 'done' ? 'is-late' : ''}>{when(i.due)}</small>}
+      </span>
+      <button type="button" className="ag-ic bd-x" onClick={() => remove(i)} aria-label={`Quitar «${i.title}»`} title="Quitar"><Icon name="trash" size={14} /></button>
+    </div>
+  )
+  const columns = (list, { tag = false, canAdd = false } = {}) => (
+    <div className="bd-cols">
+      {COLS.map((c) => {
+        const cl = list.filter((i) => statusOf(i) === c.id).sort(byDate)
+        return (
+          <div key={c.id} className="bd-colwrap">
+            <b className="bd-colh" style={{ color: c.ink }}>{c.label} <small>{cl.length}</small></b>
+            <div className={`bd-cell ${over === c.id ? 'is-over' : ''}`} style={{ background: soft(c.bg, 60) }}
+              onDragOver={(e) => { if (dragKey) { e.preventDefault(); setOver(c.id) } }} onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOver(null) }} onDrop={(e) => { e.preventDefault(); drop(c.id) }}>
+              {cl.map((i) => card(i, { tag }))}
+              {canAdd && (adding?.col === c.id
+                ? (
+                  <form className="bd-add-form" onSubmit={create} onKeyDown={(e) => e.key === 'Escape' && setAdding(null)}>
+                    <input autoFocus value={adding.title} maxLength={60} placeholder="Nueva tarea…" onChange={(e) => setAdding({ ...adding, title: e.target.value })} onBlur={() => !adding.title.trim() && setAdding(null)} aria-label="Nueva tarea" />
+                  </form>
+                )
+                : <button type="button" className="bd-add" onClick={() => setAdding({ col: c.id, title: '' })} aria-label={`Añadir tarea en ${c.label}`} title="Añadir tarea"><Icon name="plus" size={14} strokeWidth={2.6} /></button>)}
+            </div>
+          </div>
+        )
+      })}
+    </div>
+  )
+
+  const doing = visible.filter((i) => statusOf(i) === 'doing')
 
   return (
     <div className="tablero">
       <div className="deliv-head">
         <h2 className="page-h2"><span className="dot-study" aria-hidden="true" />Tablero</h2>
+        {!cur && (
+          <span className="tk-switch" role="group" aria-label="Vista general">
+            <button type="button" className={gen === 'rows' ? 'on' : ''} onClick={() => setGen('rows')} aria-pressed={gen === 'rows'}>En proceso</button>
+            <button type="button" className={gen === 'cols' ? 'on' : ''} onClick={() => setGen('cols')} aria-pressed={gen === 'cols'}>Columnas</button>
+          </span>
+        )}
       </div>
-      <div className="bd-scroll">
-        <div className="bd-grid">
-          <span />
-          {COLS.map((c) => <b key={c.id} className="bd-colh" style={{ color: c.ink }}>{c.label} <small>{count(c.id)}</small></b>)}
+      <div className="bd-layout">
+        <nav className="bd-rail" aria-label="Asignaturas">
+          <button type="button" className={`bd-circ ${!cur ? 'on' : ''}`} style={{ background: '#202124' }} onClick={() => { setSel(''); setAdding(null) }} aria-pressed={!cur} title="Todo">Todo</button>
           {lanes.map((l) => (
-            <div key={l.short || 'otras'} className="bd-lane">
-              <span className="bd-name" style={{ background: l.color }}>{l.short || 'Otras'}</span>
-              {COLS.map((c) => {
-                const list = visible.filter((i) => i.lane === l.short && statusOf(i) === c.id).sort((a, b) => (a.due ?? '9999').localeCompare(b.due ?? '9999'))
-                const cell = `${l.short}|${c.id}`
-                return (
-                  <div key={c.id} className={`bd-cell ${over === cell ? 'is-over' : ''}`} style={{ background: soft(c.bg, 60) }}
-                    onDragOver={(e) => { if (drag && drag.lane === l.short) { e.preventDefault(); setOver(cell) } }} onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOver(null) }}
-                    onDrop={(e) => { e.preventDefault(); drop(l.short, c.id) }}>
-                    {list.map((i) => (
-                      <div key={key(i)} className={`bd-card ${drag?.key === key(i) ? 'is-dragging' : ''}`} draggable style={{ '--c': TYPES[i.type].color }}
-                        onDragStart={(e) => { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', i.id); setDrag({ key: key(i), lane: l.short }) }} onDragEnd={() => { setDrag(null); setOver(null) }}>
-                        <span className="bd-ct">{i.title}</span>
-                        <span className="bd-meta">
-                          <span className="bd-type" style={{ background: soft(TYPES[i.type].color, 30), color: TYPES[i.type].ink }}>{TYPES[i.type].label}</span>
-                          {i.due && <small className={i.due < today && c.id !== 'done' ? 'is-late' : ''}>{when(i.due)}</small>}
-                        </span>
-                        <button type="button" className="ag-ic bd-x" onClick={() => remove(i)} aria-label={`Quitar «${i.title}»`} title="Quitar"><Icon name="trash" size={14} /></button>
-                      </div>
-                    ))}
-                    {adding?.lane === l.short && adding.col === c.id
-                      ? (
-                        <form className="bd-add-form" onSubmit={create} onKeyDown={(e) => e.key === 'Escape' && setAdding(null)}>
-                          <input autoFocus value={adding.title} maxLength={60} placeholder="Nueva tarea…" onChange={(e) => setAdding({ ...adding, title: e.target.value })} onBlur={() => !adding.title.trim() && setAdding(null)} aria-label="Nueva tarea" />
-                        </form>
-                      )
-                      : <button type="button" className="bd-add" onClick={() => setAdding({ lane: l.short, col: c.id, title: '' })} aria-label={`Añadir tarea en ${l.short || 'Otras'}, ${c.label}`} title="Añadir tarea"><Icon name="plus" size={14} strokeWidth={2.6} /></button>}
-                  </div>
-                )
-              })}
-            </div>
+            <button key={laneKey(l)} type="button" className={`bd-circ ${cur === l ? 'on' : ''}`} style={{ background: l.color, '--ring': `${l.color}66` }} onClick={() => { setSel(laneKey(l)); setAdding(null) }} aria-pressed={cur === l} title={l.name}>{l.name}</button>
           ))}
+        </nav>
+        <div className="bd-main">
+          {cur ? (
+            <>
+              <b className="bd-title" style={{ color: cur.color }}>{cur.name}</b>
+              {columns(visible.filter((i) => i.lane === cur.short), { canAdd: true })}
+            </>
+          ) : gen === 'cols' ? columns(visible, { tag: true })
+            : (
+              <div className="bd-rows">
+                {lanes.map((l) => {
+                  const list = doing.filter((i) => i.lane === l.short).sort(byDate)
+                  return (
+                    <div key={laneKey(l)} className="bd-row">
+                      <button type="button" className="bd-name" style={{ background: l.color }} onClick={() => setSel(laneKey(l))} title={`Abrir ${l.name}`}>{l.name}</button>
+                      <div className="bd-rowcards">{list.length ? list.map((i) => card(i, { drag: false })) : <small className="muted">Nada en proceso</small>}</div>
+                    </div>
+                  )
+                })}
+              </div>
+            )}
         </div>
       </div>
       {!subjects.length && <p className="muted">Añade una asignatura para empezar el tablero.</p>}
