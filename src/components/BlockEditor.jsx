@@ -943,7 +943,7 @@ export default function BlockEditor({ value, onChange, label = 'Documento', bar 
   return (
     <div className={nested ? 'blocks-nested' : 'card blocks'}>
       {!nested && <div className="blocks-bar"><span className={`doc-status ${saving ? 'on' : ''}`} role="status" aria-live="polite">{saving ? 'Guardando…' : ''}</span><span className={`hl-tool ${pen.on ? 'on' : ''}`} role="group" aria-label="Subrayador" onMouseDown={(e) => e.preventDefault()}>
-          <button type="button" className="hl-pen" aria-pressed={pen.on} title="Subrayador: pasa por el texto con el color elegido" aria-label="Subrayador" style={pen.on ? { background: pen.color === 'none' ? '#DADCE0' : (POSTIT_COLORS[pen.color] ?? POSTIT_COLORS.amarillo).bar } : undefined} onClick={() => setPen((p) => ({ ...p, on: !p.on }))}><Icon name="marker" size={16} /></button>
+          <button type="button" className="hl-pen" aria-pressed={pen.on} title="Subrayador: pasa por el texto con el color elegido" aria-label="Subrayador" onClick={() => setPen((p) => ({ ...p, on: !p.on }))}><Icon name="marker" size={16} />{pen.on && <i className="hl-under" style={{ background: pen.color === 'none' ? '#9AA0A6' : (POSTIT_COLORS[pen.color] ?? POSTIT_COLORS.amarillo).bar }} />}</button>
           {pen.on && (
             <span className="hl-pop" role="group" aria-label="Color del subrayador">
               {Object.entries(POSTIT_COLORS).map(([id, c]) => <button type="button" key={id} className={`hl-sw ${pen.color === id ? 'on' : ''}`} style={{ background: c.bar }} title={c.label} aria-label={`Subrayar en ${c.label}`}

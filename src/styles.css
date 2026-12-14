@@ -4936,8 +4936,9 @@ html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; }
 .ag-group { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .ag-tile { border: none; font: inherit; text-align: left; border-radius: 16px; padding: 9px 12px; display: flex; flex-direction: column; } .ag-tile b { font-size: 26px; line-height: 1; font-weight: 700; } .ag-tile small { font-size: 12px; opacity: .85; margin-top: 2px; }
 .ag-tiles { display: flex; gap: 8px; } .ag-tiles .ag-tile { flex: 1; cursor: pointer; transition: transform .15s var(--ease), box-shadow .15s; } .ag-tiles .ag-tile:hover { transform: translateY(-1px); } .ag-tiles .ag-tile.on { box-shadow: inset 0 0 0 2px currentColor; }
-/* Subrayador: apagado es solo el rotulador; encendido, el rotulador toma el color elegido y salen las rayas de colores y la goma */
-.hl-tool.on .hl-pen { color: var(--text); box-shadow: 0 1px 4px rgba(0, 0, 0, .25); }
+/* Subrayador: apagado es solo el rotulador; encendido, lleva la rayita del color elegido y salen las rayas de colores y la goma */
+.hl-pen { position: relative; background: var(--soft); } .hl-tool.on .hl-pen { background: var(--soft); color: var(--text); }
+.hl-under { position: absolute; left: 6px; right: 6px; bottom: 3px; height: 3px; border-radius: 2px; }
 .hl-pop { display: inline-flex; align-items: center; gap: 9px; padding: 0 4px 0 2px; animation: hlPop .14s var(--ease); }
 .hl-sw { width: 24px; height: 13px; border: 0; border-radius: 5px; padding: 0; cursor: pointer; transition: transform .15s var(--ease); } .hl-sw:hover { transform: scale(1.12); } .hl-sw.on { outline: 2px solid var(--text); outline-offset: 2px; }
 .hl-sep { width: 1px; height: 18px; background: #DADCE0; }
