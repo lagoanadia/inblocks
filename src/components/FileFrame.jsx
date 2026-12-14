@@ -6,9 +6,10 @@ import PdfPages from './PdfPages.jsx'
 
 /**
  * Visor de un archivo (PDF, imagen…) dentro de un iframe, con botón para subirlo o cambiarlo.
+ * `tabs` = pestañas de varios archivos: van dentro de la barra del visor de PDF (o encima, si no hay PDF dibujado).
  * `file` = { id, name, type } o null. `onChange(file|null)` guarda la referencia en los datos.
  */
-export default function FileFrame({ file, onChange, label = 'Subir archivo', extra = null, onPickText }) {
+export default function FileFrame({ file, onChange, label = 'Subir archivo', extra = null, onPickText, tabs = null }) {
   const [renaming, setRenaming] = useState(false)
   const [url, setUrl] = useState(null)
   const [blob, setBlob] = useState(null)
@@ -34,6 +35,7 @@ export default function FileFrame({ file, onChange, label = 'Subir archivo', ext
 
   return (
     <div className="card file-frame">
+      {tabs && !(url && blob && !plain && !file?.type?.startsWith('image/')) && <div className="file-tabs-top">{tabs}</div>}
       <div className="file-bar">
         <Icon name={file?.type?.startsWith('image/') ? 'eye' : 'pdf'} size={20} color="#E84855" />
         <b className="w-ellipsis">{file?.name ?? 'Sin archivo'}</b>
@@ -46,7 +48,7 @@ export default function FileFrame({ file, onChange, label = 'Subir archivo', ext
         <input ref={input} type="file" accept="application/pdf,image/*" hidden onChange={pick} />
       </div>
       {url
-        ? (file.type?.startsWith('image/') ? <img className="file-img" src={url} alt={file.name} /> : blob && !plain ? <PdfPages blob={blob} name={file.name} onPickText={onPickText} onFallback={() => setPlain(true)} /> : <iframe className="file-view" src={url} title={file.name} />)
+        ? (file.type?.startsWith('image/') ? <img className="file-img" src={url} alt={file.name} /> : blob && !plain ? <PdfPages blob={blob} name={file.name} lead={tabs} onPickText={onPickText} onFallback={() => setPlain(true)} /> : <iframe className="file-view" src={url} title={file.name} />)
         : <button className="file-empty" onClick={() => input.current?.click()}><Icon name="upload" size={36} /><span>{label}</span></button>}
     </div>
   )

@@ -4945,3 +4945,9 @@ html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; }
 .hl-pop .hl-x { width: 24px; height: 24px; border: 0; background: transparent; }
 @keyframes hlPop { from { opacity: 0; transform: translateX(-4px); } }
 @media (prefers-reduced-motion: reduce) { .hl-pop { animation: none; } .hl-sw { transition: none; } }
+
+/* Pestañas de los PDF dentro de la barra del visor: la tarjeta del PDF empieza a la misma altura que la de los apuntes */
+.pdfp-lead { flex: 1; min-width: 0; display: flex; } .pdfp-lead .file-tabs { flex: 1; min-width: 0; padding: 0; }
+.pdfp-count.has-lead { flex: none; margin: 0 6px 0 10px; white-space: nowrap; }
+.file-tabs-top { padding: 8px 10px 0; display: flex; } .file-tabs-top .file-tabs { flex: 1; min-width: 0; }
+.files-pane { gap: 0; }

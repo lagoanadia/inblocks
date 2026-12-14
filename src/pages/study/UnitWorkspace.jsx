@@ -347,12 +347,10 @@ function FilesPane({ files, onChange, label, onPickText }) {
     onChange([...files, await saveFile(f)])
     setIdx(files.length)
   }
-  return (
-    <div className="files-pane">
-      <input ref={input} type="file" accept="application/pdf,image/*" hidden onChange={addOther} />
-      {files.some((f) => !f.type?.startsWith('image/')) && (
-        // Pestañas de los PDF encima del visor: nombre, doble clic para renombrar y × para quitar (el visor solo lleva páginas y ampliar / alejar)
-        <div className="file-tabs" role="tablist" aria-label="PDF de este tema">
+  // Pestañas de los PDF: van dentro de la barra del visor (arriba de la tarjeta, a la altura de la barra de los apuntes)
+  const tabs = files.some((f) => !f.type?.startsWith('image/'))
+    ? (
+      <div className="file-tabs" role="tablist" aria-label="PDF de este tema">
           {files.map((f, k) => (
             <button key={f.id ?? k} type="button" role="tab" aria-selected={k === i} className={`file-tab ${k === i ? 'on' : ''}`} onClick={() => setIdx(k)} title={f.name}>
               <Icon name="pdf" size={14} color="#E84855" /><span onDoubleClick={() => setRenameAt(k)}>{f.name?.replace(/\.pdf$/i, '') || `PDF ${k + 1}`}</span>
@@ -361,9 +359,13 @@ function FilesPane({ files, onChange, label, onPickText }) {
           ))}
           <button type="button" className="file-tab file-tab-add" onClick={() => input.current?.click()} aria-label="Añadir otro PDF" title="Añadir otro PDF"><Icon name="plus" size={14} strokeWidth={2.6} /></button>
         </div>
-      )}
+    )
+    : null
+  return (
+    <div className="files-pane">
+      <input ref={input} type="file" accept="application/pdf,image/*" hidden onChange={addOther} />
       {renameAt !== null && files[renameAt] && <NameDialog title="Nombre del PDF" initial={files[renameAt].name} maxLength={120} onSubmit={(n) => { onChange(files.map((x, k) => (k === renameAt ? { ...x, name: n } : x))); setRenameAt(null) }} onClose={() => setRenameAt(null)} />}
-      <FileFrame key={files[i]?.id ?? 'empty'} file={files[i] ?? null} label={label} onPickText={onPickText}
+      <FileFrame key={files[i]?.id ?? 'empty'} file={files[i] ?? null} label={label} onPickText={onPickText} tabs={tabs}
         extra={files.length > 0 ? <></> : false}
         onChange={(f) => onChange(f ? (files.length ? files.map((x, k) => (k === i ? f : x)) : [f]) : files.filter((_, k) => k !== i))} />
     </div>

@@ -10,7 +10,7 @@ const KIND_OF = Object.fromEntries(KINDS.map((k) => [k.id, k]))
  * PDF dibujado como páginas limpias dentro de la pantalla (sin la barra del visor del navegador): se ajusta al ancho,
  * con página actual y zoom. Las páginas se pintan solo cuando se acercan, para que los PDF largos vayan ligeros.
  */
-export default function PdfPages({ blob, name, onFallback, onPickText }) {
+export default function PdfPages({ blob, name, onFallback, onPickText, lead = null }) {
   const box = useRef(null)
   const [pdf, setPdf] = useState(null)
   const [width, setWidth] = useState(0)
@@ -229,7 +229,8 @@ export default function PdfPages({ blob, name, onFallback, onPickText }) {
   return (
     <div className="pdfp" ref={root}>
       <div className="pdfp-bar">
-        <span className="pdfp-count">{pdf ? `Página ${current} de ${pdf.numPages}` : 'Abriendo…'}</span>
+        {lead && <div className="pdfp-lead">{lead}</div>}
+        <span className={`pdfp-count ${lead ? 'has-lead' : ''}`}>{pdf ? `Página ${current} de ${pdf.numPages}` : 'Abriendo…'}</span>
         <button className="icon-btn" onClick={() => setZoom((z) => Math.max(0.5, +(z - 0.15).toFixed(2)))} aria-label="Alejar" title="Alejar"><Icon name="minus" size={16} /></button>
         <button className="icon-btn" onClick={() => setZoom((z) => Math.min(3, +(z + 0.15).toFixed(2)))} aria-label="Acercar" title="Acercar"><Icon name="plus" size={16} /></button>
         <button className="icon-btn" onClick={open} aria-label="Abrir en el visor del navegador (buscar y copiar texto)" title="Abrir en el navegador"><Icon name="expand" size={16} /></button>
