@@ -124,7 +124,7 @@ export default function SubjectAgenda({ data, update, subject = null, subjects =
           const late = i.due && i.due < today
           return (
             <li key={`${i.type}-${i.id}`} className="ag-row" style={{ '--c': t.color }}>
-              <button type="button" className="ag-dot" style={{ background: t.color }} onClick={() => tick(i)} aria-label={`Marcar «${i.title}» como hecha`} title="Marcar como hecha"><Icon name={t.icon} size={15} color="#fff" strokeWidth={2.4} /></button>
+              <button type="button" className={`ag-dot ${i.type === 'tarea' ? 'is-ring' : ''}`} style={i.type === 'tarea' ? { borderColor: t.color } : { background: t.color }} onClick={() => tick(i)} aria-label={`Marcar «${i.title}» como hecha`} title="Marcar como hecha">{i.type !== 'tarea' && <Icon name={t.icon} size={15} color="#fff" strokeWidth={2.4} />}</button>
               <span className="ag-t"><b className="w-ellipsis">{i.title}</b><small>{!short && <b className="ag-sub" style={{ background: colorOf(i.type === 'tarea' ? taskCourse(i) : i.course) }}>{(i.type === 'tarea' ? taskCourse(i) : i.course) || 'Sin asignatura'}</b>}{t.label}{i.due ? ` · ${formatShort(i.due)}` : ''}</small></span>
               <button type="button" className={`ag-state ${i.status === 'doing' ? 'is-doing' : ''}`} onClick={() => patch(i, { status: i.status === 'doing' ? 'todo' : 'doing' })} aria-label={`Cambiar el estado de «${i.title}»`} title="Cambiar de estado">{i.status === 'doing' ? 'En proceso' : 'Por hacer'}</button>
               {i.due && <span className={`ag-pill ${late ? 'is-late' : ''}`} style={late ? undefined : { background: soft(t.color, 30), color: t.ink }}>{daysText(i.due)}</span>}
