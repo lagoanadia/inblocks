@@ -1,0 +1,158 @@
+import { useEffect, useRef, useState } from 'react'
+import Icon from '../../components/Icon.jsx'
+import DatePicker from '../../components/DatePicker.jsx'
+import { daysUntil, formatLong, formatShort, todayISO } from '../../lib/dates.js'
+import { soft } from './helpers.js'
+
+/** Tipos del widget: color, icono y etiqueta. */
+const TYPES = {
+  entrega: { label: 'Entrega', plural: 'Entregas', icon: 'doc', color: '#E84855', ink: '#B3261E' },
+  examen: { label: 'Examen', plural: 'Exámenes', icon: 'exam', color: '#3185FC', ink: '#1F6FEB' },
+  tarea: { label: 'Tarea', plural: 'Tareas', icon: 'check', color: '#2BAE66', ink: '#1E7A46' },
+}
+
+/**
+ * Entregas, exámenes y tareas de UNA asignatura en un solo widget.
+ * Filtros por tipo, el examen más cercano destacado con su cuenta atrás y una lista por fecha.
+ * El círculo de color marca como hecho: queda abajo en «Hechas» (se recupera con un toque) y al salir de la pantalla pasa a hecho de verdad.
+ * Los exámenes que ya pasaron de fecha desaparecen solos.
+ * Datos: data.assignments (entregas y exámenes, kind 'examen') y data.tasks (tareas).
+ */
+export default function SubjectAgenda({ data, update, subject }) {
+  const today = todayISO()
+  const short = subject.short
+  const [filter, setFilter] = useState('all') // all | entrega | examen | tarea
+  const [form, setForm] = useState(null) // null cerrado · { id?, type, title, due }
+  const upd = useRef(update)
+  upd.current = update
+
+  // Lo marcado en una visita anterior (o al salir de esta) pasa a hecho; los exámenes pasados también
+  useEffect(() => {
+    const commit = () => {
+      const t = todayISO()
+      const pastExam = (a) => a.kind === 'examen' && a.due < t && !a.done
+      upd.current((d) => {
+        const needA = (d.assignments ?? []).some((a) => (a.tick && !a.done) || pastExam(a))
+        const needT = (d.tasks ?? []).some((x) => x.tick && !x.done)
+        if (!needA && !needT) return d
+        return {
+          ...d,
+          assignments: (d.assignments ?? []).map((a) => (pastExam(a) && !a.tick ? { ...a, done: true, doneAt: a.due } : a.tick && !a.done ? { ...a, done: true, doneAt: a.tickAt ?? t, tick: false, tickAt: null } : a)),
+          tasks: (d.tasks ?? []).map((x) => (x.tick && !x.done ? { ...x, done: true, doneAt: x.tickAt ?? t, tick: false, tickAt: null } : x)),
+        }
+      })
+    }
+    commit()
+    return commit
+  }, [])
+
+  // Todo junto, con su tipo
+  const taskCourse = (t) => (t.courses?.length ? t.courses[0] : t.course)
+  const items = [
+    ...(data.assignments ?? []).filter((a) => a.course === short).map((a) => ({ ...a, type: a.kind === 'examen' ? 'examen' : 'entrega' })),
+    ...(data.tasks ?? []).filter((t) => taskCourse(t) === short).map((t) => ({ ...t, type: 'tarea' })),
+  ]
+  const byDate = (a, b) => (a.due ?? '9999').localeCompare(b.due ?? '9999')
+  const live = items.filter((i) => !i.done && !i.tick && !(i.type === 'examen' && i.due < today)).sort(byDate)
+  const ticked = items.filter((i) => !i.done && i.tick).sort(byDate)
+  const count = (type) => live.filter((i) => i.type === type).length
+  const shown = live.filter((i) => filter === 'all' || i.type === filter)
+  // El examen más cercano (que aún no ha pasado) va destacado arriba
+  const hero = filter === 'all' || filter === 'examen' ? live.find((i) => i.type === 'examen') : null
+  const rows = shown.filter((i) => i !== hero)
+
+  const collection = (i) => (i.type === 'tarea' ? 'tasks' : 'assignments')
+  const patch = (i, p) => update((d) => ({ ...d, [collection(i)]: (d[collection(i)] ?? []).map((x) => (x.id === i.id ? { ...x, ...p } : x)) }))
+  const tick = (i) => patch(i, { tick: true, tickAt: today })
+  const untick = (i) => patch(i, { tick: false, tickAt: null })
+  const remove = (i) => update((d) => ({ ...d, [collection(i)]: (d[collection(i)] ?? []).filter((x) => x.id !== i.id) }))
+  const openForm = (i) => setForm(i ? { id: i.id, type: i.type, title: i.title, due: i.due ?? '' } : { type: filter === 'all' ? 'tarea' : filter, title: '', due: '' })
+
+  const needsDate = form && form.type !== 'tarea'
+  const canSave = form && form.title.trim() && (!needsDate || form.due)
+  const save = (e) => {
+    e.preventDefault()
+    if (!canSave) return
+    const title = form.title.trim()
+    const due = form.due || null
+    if (form.type === 'tarea') {
+      update((d) => ({ ...d, tasks: form.id ? (d.tasks ?? []).map((t) => (t.id === form.id ? { ...t, title, due } : t)) : [...(d.tasks ?? []), { id: crypto.randomUUID(), courses: [short], course: short, title, due, done: false }] }))
+    } else {
+      update((d) => ({ ...d, assignments: form.id ? (d.assignments ?? []).map((a) => (a.id === form.id ? { ...a, title, due } : a)) : [...(d.assignments ?? []), { id: crypto.randomUUID(), course: short, title, due, kind: form.type === 'examen' ? 'examen' : 'practica', done: false }] }))
+    }
+    setForm(null)
+  }
+
+  const daysText = (d) => { const n = daysUntil(d, today); return n < 0 ? `hace ${-n} d` : n === 0 ? 'hoy' : n === 1 ? 'mañana' : `${n} d` }
+  const heroN = hero ? daysUntil(hero.due, today) : 0
+
+  return (
+    <div className="ag">
+      <div className="deliv-head">
+        <h2 className="page-h2"><span className="dot-study" aria-hidden="true" />Pendiente</h2>
+        <button className="icon-btn" onClick={() => (form ? setForm(null) : openForm(null))} aria-label="Añadir" title="Añadir"><Icon name={form ? 'close' : 'plus'} size={22} /></button>
+      </div>
+
+      <div className="ag-seg" role="group" aria-label="Filtrar por tipo">
+        <button type="button" className={filter === 'all' ? 'on' : ''} aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>Todo {live.length}</button>
+        {Object.entries(TYPES).map(([id, t]) => (
+          <button key={id} type="button" className={filter === id ? 'on' : ''} aria-pressed={filter === id} onClick={() => setFilter(id)}>{t.plural} {count(id)}</button>
+        ))}
+      </div>
+
+      {form && (
+        <form className="ag-form" onSubmit={save} onKeyDown={(e) => e.key === 'Escape' && setForm(null)}>
+          {!form.id && (
+            <span className="ag-types" role="group" aria-label="Tipo">
+              {Object.entries(TYPES).map(([id, t]) => (
+                <button key={id} type="button" className={form.type === id ? 'on' : ''} style={form.type === id ? { background: soft(t.color, 45), color: t.ink } : undefined} onClick={() => setForm({ ...form, type: id })}><Icon name={t.icon} size={14} />{t.label}</button>
+              ))}
+            </span>
+          )}
+          <input autoFocus value={form.title} maxLength={60} placeholder={form.type === 'tarea' ? 'Qué hay que hacer' : form.type === 'examen' ? 'Qué examen es' : 'Qué hay que entregar'} onChange={(e) => setForm({ ...form, title: e.target.value })} aria-label="Título" />
+          <DatePicker value={form.due} onChange={(v) => setForm({ ...form, due: v })} label="Fecha" placeholder={needsDate ? 'Fecha' : 'Sin fecha'} color={TYPES[form.type].color} />
+          <button className="icon-btn on" disabled={!canSave} aria-label="Guardar" title="Guardar"><Icon name="check" size={18} /></button>
+        </form>
+      )}
+
+      {hero && !form && (
+        <div className={`ag-hero ${heroN < 0 ? 'is-late' : ''}`} style={{ background: soft(TYPES.examen.color, 30) }}>
+          <b className="ag-hero-n">{heroN === 0 ? 'HOY' : heroN}</b>
+          <span className="ag-hero-t"><b>{hero.title}</b><small>{heroN === 0 ? 'examen' : heroN === 1 ? 'día para el examen' : 'días para el examen'} · {formatLong(hero.due)}</small></span>
+          <button className="ag-ic" onClick={() => openForm(hero)} aria-label={`Editar «${hero.title}»`} title="Editar"><Icon name="pen" size={15} /></button>
+          <button className="ag-ic" onClick={() => remove(hero)} aria-label={`Eliminar «${hero.title}»`} title="Eliminar"><Icon name="trash" size={15} /></button>
+        </div>
+      )}
+
+      <ul className="ag-list">
+        {rows.map((i) => {
+          const t = TYPES[i.type]
+          const late = i.due && i.due < today
+          return (
+            <li key={`${i.type}-${i.id}`} className="ag-row" style={{ '--c': t.color }}>
+              <button type="button" className="ag-dot" style={{ background: t.color }} onClick={() => tick(i)} aria-label={`Marcar «${i.title}» como hecha`} title="Marcar como hecha"><Icon name={t.icon} size={15} color="#fff" strokeWidth={2.4} /></button>
+              <span className="ag-t"><b className="w-ellipsis">{i.title}</b><small>{t.label}{i.due ? ` · ${formatShort(i.due)}` : ''}</small></span>
+              {i.due && <span className={`ag-pill ${late ? 'is-late' : ''}`} style={late ? undefined : { background: soft(t.color, 30), color: t.ink }}>{daysText(i.due)}</span>}
+              <button className="ag-ic" onClick={() => openForm(i)} aria-label={`Editar «${i.title}»`} title="Editar"><Icon name="pen" size={15} /></button>
+              <button className="ag-ic" onClick={() => remove(i)} aria-label={`Eliminar «${i.title}»`} title="Eliminar"><Icon name="trash" size={15} /></button>
+            </li>
+          )
+        })}
+      </ul>
+      {!rows.length && !hero && !form && <p className="muted">Nada pendiente.</p>}
+
+      {ticked.length > 0 && !form && (
+        <div className="deliv-done">
+          <span className="deliv-title"><Icon name="check" size={14} strokeWidth={3} />Hechas</span>
+          {ticked.map((i) => (
+            <div key={`${i.type}-${i.id}`} className="deliv-row is-ticked" style={{ background: soft(TYPES[i.type].color, 42) }} role="button" tabIndex={0} onClick={() => untick(i)}
+              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); untick(i) } }} aria-label={`Recuperar «${i.title}»`} title="Toca para recuperarla">
+              <span className="deliv-ic" style={{ background: TYPES[i.type].color }} aria-hidden="true"><Icon name="check" size={16} color="#fff" strokeWidth={3} /></span>
+              <span className="deliv-name w-ellipsis">{TYPES[i.type].label} · {i.title}</span>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}

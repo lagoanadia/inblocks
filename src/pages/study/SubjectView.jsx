@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import Icon from '../../components/Icon.jsx'
 import NameDialog from '../../components/NameDialog.jsx'
 import { TOPIC_STATES } from '../../widgets/estudios/study.js'
-import Deliveries from './Deliveries.jsx'
+import SubjectAgenda from './SubjectAgenda.jsx'
 import OrganizeDrop from './OrganizeDrop.jsx'
 import OrganizeReview from './OrganizeReview.jsx'
 import ResourceFrames from './ResourceFrames.jsx'
@@ -154,8 +154,7 @@ export default function SubjectView({ data, update, subject, back, openUnit, onD
           </div>
         </section>
         <div className="subject-side">
-          <section className="card deliv-card"><Deliveries data={data} update={update} subjects={subjects} course={subject.short} /></section>
-          <section className="card deliv-card"><Deliveries data={data} update={update} subjects={subjects} course={subject.short} exams /></section>
+          <section className="card deliv-card"><SubjectAgenda data={data} update={update} subject={subject} /></section>
         </div>
       </div>
 

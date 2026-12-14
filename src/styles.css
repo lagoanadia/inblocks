@@ -4873,3 +4873,28 @@ html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; }
 /* El visor de PDF solo muestra páginas y ampliar / alejar: el título y los botones van en las pestañas */
 .file-frame:has(.pdfp) > .file-bar { display: none; }
 .file-tab-x { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; margin-right: -4px; } .file-tab-x:hover { background: #E8EAED; } .file-tab-x svg { stroke: currentColor; }
+
+/* Pendiente de una asignatura: entregas, exámenes y tareas juntos */
+.ag { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.ag-seg { display: flex; flex-wrap: wrap; gap: 2px; background: #ECEEF1; border-radius: 99px; padding: 3px; align-self: flex-start; max-width: 100%; }
+.ag-seg button { border: none; background: transparent; font: inherit; font-size: 12.5px; font-weight: 500; padding: 4px 12px; border-radius: 99px; cursor: pointer; color: var(--text); }
+.ag-seg button.on { background: #FFFFFF; font-weight: 700; box-shadow: 0 1px 3px rgba(0, 0, 0, .18); }
+.ag-form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px; border-radius: 16px; background: var(--soft); }
+.ag-form input { flex: 1; min-width: 140px; font: inherit; font-size: 14.5px; border: 2px solid var(--line); border-radius: 14px; padding: 6px 10px; background: #FFFFFF; }
+.ag-types { display: flex; gap: 4px; width: 100%; }
+.ag-types button { display: inline-flex; align-items: center; gap: 5px; border: none; background: #FFFFFF; font: inherit; font-size: 12.5px; padding: 4px 10px; border-radius: 99px; cursor: pointer; }
+.ag-hero { display: flex; align-items: center; gap: 14px; border-radius: 18px; padding: 12px 14px; }
+.ag-hero-n { font-size: 38px; line-height: 1; font-weight: 700; color: #1F6FEB; min-width: 44px; text-align: center; }
+.ag-hero-t { flex: 1; min-width: 0; display: flex; flex-direction: column; } .ag-hero-t b { font-weight: 600; overflow-wrap: anywhere; } .ag-hero-t small { color: var(--muted); font-size: 12px; }
+.ag-hero.is-late .ag-hero-n { color: #B3261E; }
+.ag-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.ag-row { display: flex; align-items: center; gap: 9px; background: #F8F9FA; border-radius: 14px; padding: 7px 10px; }
+.ag-dot { width: 30px; height: 30px; border-radius: 50%; border: none; display: grid; place-items: center; flex: none; cursor: pointer; padding: 0; transition: transform .15s var(--ease), background .2s; }
+.ag-dot:hover { transform: scale(1.1); background: #3DDC97 !important; }
+.ag-t { flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: 14px; } .ag-t b { font-weight: 600; } .ag-t small { color: var(--muted); font-size: 11.5px; }
+.ag-pill { font-size: 11.5px; font-weight: 600; border-radius: 99px; padding: 2px 9px; white-space: nowrap; }
+.ag-pill.is-late { background: #FDECEE; color: #B3261E; }
+.ag-ic { display: inline-grid; place-items: center; width: 24px; height: 24px; border: none; background: transparent; border-radius: 50%; cursor: pointer; color: var(--muted); opacity: .55; flex: none; padding: 0; }
+.ag-row:hover .ag-ic, .ag-hero:hover .ag-ic, .ag-ic:focus-visible { opacity: 1; } .ag-ic:hover { background: rgba(0, 0, 0, .07); }
+@media (hover: none) { .ag-ic { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .ag-dot { transition: none; } }
