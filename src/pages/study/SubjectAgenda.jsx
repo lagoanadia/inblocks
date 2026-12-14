@@ -8,7 +8,7 @@ import { soft } from './helpers.js'
 /** Tipos del widget: color, icono y etiqueta. */
 const TYPES = {
   entrega: { label: 'Entrega', plural: 'Entregas', icon: 'doc', color: '#E84855', ink: '#B3261E' },
-  examen: { label: 'Examen', plural: 'Exámenes', icon: 'exam', color: '#3185FC', ink: '#1F6FEB' },
+  examen: { label: 'Examen', plural: 'Exámenes', icon: 'cap', color: '#3185FC', ink: '#1F6FEB' },
   tarea: { label: 'Tarea', plural: 'Tareas', icon: 'check', color: '#2BAE66', ink: '#1E7A46' },
 }
 
@@ -62,6 +62,7 @@ export default function SubjectAgenda({ data, update, subject = null, subjects =
   const shown = live.filter((i) => filter === 'all' || i.type === filter)
   const rows = shown
 
+  const course = (i) => (i.type === 'tarea' ? taskCourse(i) : i.course) || null // asignatura solo si la has puesto tú
   const collection = (i) => (i.type === 'tarea' ? 'tasks' : 'assignments')
   const patch = (i, p) => update((d) => ({ ...d, [collection(i)]: (d[collection(i)] ?? []).map((x) => (x.id === i.id ? { ...x, ...p } : x)) }))
   const tick = (i) => patch(i, { tick: true, tickAt: today })
@@ -123,11 +124,13 @@ export default function SubjectAgenda({ data, update, subject = null, subjects =
           const t = TYPES[i.type]
           const late = i.due && i.due < today
           return (
-            <li key={`${i.type}-${i.id}`} className="ag-row" style={{ '--c': t.color }}>
-              <button type="button" className={`ag-dot ${i.type === 'tarea' ? 'is-ring' : ''}`} style={i.type === 'tarea' ? { borderColor: t.color } : { background: t.color }} onClick={() => tick(i)} aria-label={`Marcar «${i.title}» como hecha`} title="Marcar como hecha">{i.type !== 'tarea' && <Icon name={t.icon} size={15} color="#fff" strokeWidth={2.4} />}</button>
-              <span className="ag-t"><b className="w-ellipsis">{i.title}</b><small>{!short && <b className="ag-sub" style={{ background: colorOf(i.type === 'tarea' ? taskCourse(i) : i.course) }}>{(i.type === 'tarea' ? taskCourse(i) : i.course) || 'Sin asignatura'}</b>}{t.label}{i.due ? ` · ${formatShort(i.due)}` : ''}</small></span>
-              <button type="button" className={`ag-state ${i.status === 'doing' ? 'is-doing' : ''}`} onClick={() => patch(i, { status: i.status === 'doing' ? 'todo' : 'doing' })} aria-label={`Cambiar el estado de «${i.title}»`} title="Cambiar de estado">{i.status === 'doing' ? 'En proceso' : 'Por hacer'}</button>
+            <li key={`${i.type}-${i.id}`} className={`ag-row ${i.type === 'tarea' ? 'is-task' : ''}`} style={{ '--c': t.color }}>
+              {i.type === 'tarea'
+                ? <button type="button" className="ag-dot is-ring" style={{ borderColor: t.color }} onClick={() => tick(i)} aria-label={`Marcar «${i.title}» como hecha`} title="Marcar como hecha" />
+                : <button type="button" className="ag-dot is-sq" style={{ background: soft(t.color, 30) }} onClick={() => tick(i)} aria-label={`Marcar «${i.title}» como hecha`} title="Marcar como hecha"><Icon name={t.icon} size={19} color={t.ink} strokeWidth={2} /></button>}
+              <span className="ag-t"><b className="w-ellipsis">{i.title}</b>{i.type !== 'tarea' && <small>{t.label}{i.due ? ` · ${formatShort(i.due)}` : ''}</small>}</span>
               {i.due && <span className={`ag-pill ${late ? 'is-late' : ''}`} style={late ? undefined : { background: soft(t.color, 30), color: t.ink }}>{daysText(i.due)}</span>}
+              {!short && course(i) && <span className="ag-sig" style={{ background: colorOf(course(i)) }}>{course(i)}</span>}
               <button className="ag-ic" onClick={() => openForm(i)} aria-label={`Editar «${i.title}»`} title="Editar"><Icon name="pen" size={15} /></button>
               <button className="ag-ic" onClick={() => remove(i)} aria-label={`Eliminar «${i.title}»`} title="Eliminar"><Icon name="trash" size={15} /></button>
             </li>
