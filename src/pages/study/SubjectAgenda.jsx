@@ -9,7 +9,7 @@ import { soft } from './helpers.js'
 const TYPES = {
   entrega: { label: 'Entrega', plural: 'Entregas', icon: 'doc', color: '#E84855', ink: '#B3261E' },
   examen: { label: 'Examen', plural: 'Exámenes', icon: 'cap', color: '#3185FC', ink: '#1F6FEB' },
-  tarea: { label: 'Tarea', plural: 'Tareas', icon: 'check', color: '#2BAE66', ink: '#1E7A46' },
+  tarea: { label: 'Tarea', plural: 'Tareas', icon: 'tasks', color: '#F59E0B', ink: '#B45309' },
 }
 
 /**
@@ -18,6 +18,7 @@ const TYPES = {
  * Tres contadores grandes (entregas, exámenes, tareas) que sirven de filtro y una lista por fecha.
  * El círculo de color marca como hecho: queda abajo en «Hechas» (se recupera con un toque) y al salir de la pantalla pasa a hecho de verdad.
  * Los exámenes que ya pasaron de fecha desaparecen solos.
+ * El lápiz y la papelera de cada fila solo salen con el + de arriba abierto.
  * Datos: data.assignments (entregas y exámenes, kind 'examen') y data.tasks (tareas).
  */
 export default function SubjectAgenda({ data, update, subject = null, subjects = [] }) {
@@ -124,15 +125,13 @@ export default function SubjectAgenda({ data, update, subject = null, subjects =
           const t = TYPES[i.type]
           const late = i.due && i.due < today
           return (
-            <li key={`${i.type}-${i.id}`} className={`ag-row ${i.type === 'tarea' ? 'is-task' : ''}`} style={{ '--c': t.color }}>
-              {i.type === 'tarea'
-                ? <button type="button" className="ag-dot is-ring" style={{ borderColor: t.color }} onClick={() => tick(i)} aria-label={`Marcar «${i.title}» como hecha`} title="Marcar como hecha" />
-                : <button type="button" className="ag-dot is-sq" style={{ background: soft(t.color, 30) }} onClick={() => tick(i)} aria-label={`Marcar «${i.title}» como hecha`} title="Marcar como hecha"><Icon name={t.icon} size={19} color={t.ink} strokeWidth={2} /></button>}
-              <span className="ag-t"><b className="w-ellipsis">{i.title}</b>{i.type !== 'tarea' && <small>{t.label}{i.due ? ` · ${formatShort(i.due)}` : ''}</small>}</span>
+            <li key={`${i.type}-${i.id}`} className="ag-row" style={{ '--c': t.color }}>
+              <button type="button" className="ag-dot is-sq" style={{ background: soft(t.color, 30) }} onClick={() => tick(i)} aria-label={`Marcar «${i.title}» como hecha`} title="Marcar como hecha"><Icon name={t.icon} size={19} color={t.ink} strokeWidth={2} /></button>
+              <span className="ag-t"><b className="w-ellipsis">{i.title}</b><small>{t.label}{i.due ? ` · ${formatShort(i.due)}` : ''}</small></span>
               {i.due && <span className={`ag-pill ${late ? 'is-late' : ''}`} style={late ? undefined : { background: soft(t.color, 30), color: t.ink }}>{daysText(i.due)}</span>}
               {!short && course(i) && <span className="ag-sig" style={{ background: colorOf(course(i)) }}>{course(i)}</span>}
-              <button className="ag-ic" onClick={() => openForm(i)} aria-label={`Editar «${i.title}»`} title="Editar"><Icon name="pen" size={15} /></button>
-              <button className="ag-ic" onClick={() => remove(i)} aria-label={`Eliminar «${i.title}»`} title="Eliminar"><Icon name="trash" size={15} /></button>
+              {form && <button className="ag-ic" onClick={() => openForm(i)} aria-label={`Editar «${i.title}»`} title="Editar"><Icon name="pen" size={15} /></button>}
+              {form && <button className="ag-ic" onClick={() => remove(i)} aria-label={`Eliminar «${i.title}»`} title="Eliminar"><Icon name="trash" size={15} /></button>}
             </li>
           )
         })}

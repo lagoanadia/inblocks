@@ -7,7 +7,7 @@ import { soft } from './helpers.js'
 const TYPES = {
   entrega: { label: 'Entrega', color: '#E84855', ink: '#B3261E' },
   examen: { label: 'Examen', color: '#3185FC', ink: '#1F6FEB' },
-  tarea: { label: 'Tarea', color: '#2BAE66', ink: '#1E7A46' },
+  tarea: { label: 'Tarea', color: '#F59E0B', ink: '#B45309' },
 }
 const COLS = [
   { id: 'todo', label: 'Por hacer', bg: '#ECEEF1', ink: '#202124' },

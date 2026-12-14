@@ -4933,5 +4933,4 @@ html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; }
 .study .plan-block:has(.ag):not(:has(.schedule)) { height: auto; min-height: 0; overflow: visible; }
 .ag-dot.is-ring { background: #FFFFFF; border: 2.5px solid; width: 26px; height: 26px; margin: 2px; } .ag-dot.is-ring:hover { border-color: #3DDC97 !important; }
 .ag-dot.is-sq { width: 34px; height: 34px; border-radius: 11px; } .ag-dot.is-sq:hover { background: #C6E8D3 !important; }
-.ag-row.is-task { background: #C6E8D3; } .ag-row.is-task .ag-t b { font-size: 14.5px; }
 .ag-sig { color: #FFFFFF; font-weight: 700; font-size: 12px; border-radius: 99px; padding: 3px 12px; min-width: 48px; text-align: center; white-space: nowrap; }
