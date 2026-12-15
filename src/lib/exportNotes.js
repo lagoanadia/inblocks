@@ -1,6 +1,8 @@
 // Exportar apuntes a PDF: se arma una hoja HTML con el estilo elegido y se imprime como PDF.
 // Los bloques llevan «break-inside: avoid» para que no se corte nada entre páginas.
 import { getFile } from './fileStore.js'
+import { highlight } from '../components/blocks/highlight.js'
+import { THEMES } from '../components/blocks/CodeBlock.jsx'
 import { POSTIT_COLORS, numberAt, inNumberedList } from './docModel.js'
 
 export const FONTS = { poppins: "'Poppins', sans-serif", lora: "'Lora', Georgia, serif", mono: "ui-monospace, Menlo, Consolas, monospace" }
@@ -50,6 +52,18 @@ export function indexHtml(blocks, pageNums = {}) {
 }
 
 /** CSS de la hoja (sirve igual para la vista previa y para el PDF). Ancho de contenido = A4 con márgenes de 20 mm. */
+
+/** Código con colores, partido en líneas (un resaltado que cruza líneas se cierra y se reabre en cada una) */
+function codeLines(code, lang) {
+  const html = highlight(code ?? '', lang ?? 'Texto')
+  let open = ''
+  return html.split('\n').map((ln) => {
+    const start = open
+    for (const m of ln.matchAll(/<span class="[^"]*">|<\/span>/g)) open = m[0] === '</span>' ? '' : m[0]
+    return start + ln + (open ? '</span>' : '')
+  })
+}
+
 export function sheetCss(st) {
   const c = st.color
   const r = st.radius
@@ -124,6 +138,7 @@ export function sheetCss(st) {
 .x-postit .x-code, .x-postit .x-img, .x-postit .x-link { border-radius: 12px; } .x-postit .x-link { border-color: var(--pb, #F2B705); } .x-postit .x-link a { color: #202124; }
 .x-callout { background: color-mix(in srgb, var(--c) 12%, #fff); border-left: 4px solid var(--c); border-radius: ${Math.max(r - 2, 0)}px; padding: 10px 14px; }
 .x-code .x-cl, .x-code .x-cm { display: block; }
+.x-code .hl-k { color: var(--cb-k); font-weight: 600; } .x-code .hl-s { color: var(--cb-s); } .x-code .hl-f { color: var(--cb-f); } .x-code .hl-c { color: var(--cb-c); font-style: italic; } .x-code .hl-n { color: var(--cb-n); }
 .x-code .x-cm { margin: 0 -14px; padding: 0 11px 0 11px; border-left: 3px solid var(--m); background: color-mix(in srgb, var(--m) 28%, transparent); }
 .x-code { background: #0F172A; color: #E2E8F0; border-radius: ${Math.max(r - 2, 0)}px; padding: 12px 14px; font: 11.5px/1.55 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; word-break: break-word; }
 .x-codebox { break-inside: avoid; } .x-codebox:has(.x-codetitle) .x-code { border-top-left-radius: 0; border-top-right-radius: 0; margin-top: 0; }
@@ -172,9 +187,12 @@ function blockHtmlRaw(b, n, imgs) {
     case 'box': { let k = 0; const pc = POSTIT_COLORS[b.color] ?? POSTIT_COLORS.amarillo; return `<div class="x-b x-postit" style="--pb:${pc.bar};--pf:${pc.bg}">${(b.blocks ?? []).map((c) => { k = c.type === 'numbered' ? k + 1 : 0; return blockHtml(c, k, imgs) }).join('')}</div>` }
     case 'code': {
       const marks = b.marks ?? {}
-      // con líneas subrayadas, cada línea es un bloque (la marcada lleva banda y raya de color)
-      const body = Object.keys(marks).length ? (b.code ?? '').split('\n').map((l, i) => { const pc = POSTIT_COLORS[marks[i]]; return pc ? `<span class="x-cm" style="--m:${pc.bar}">${esc(l) || ' '}</span>` : `<span class="x-cl">${esc(l) || ' '}</span>` }).join('') : esc(b.code)
-      return `<div class="x-b x-codebox">${b.title ? `<div class="x-codetitle"><span>${esc(b.title)}</span>${b.lang ? `<span>${esc(b.lang)}</span>` : ''}</div>` : ''}<div class="x-code">${!b.title && b.lang ? `<span class="x-lang">${esc(b.lang)}</span>` : ''}${body}</div></div>`
+      const th = THEMES[b.theme] ?? THEMES.noche
+      const lines = codeLines(b.code, b.lang)
+      // cada línea es un bloque (la marcada lleva banda y raya de color); el código va con los colores de su tema
+      const body = lines.map((l, i) => { const pc = POSTIT_COLORS[marks[i]]; return pc ? `<span class="x-cm" style="--m:${pc.bar}">${l || ' '}</span>` : `<span class="x-cl">${l || ' '}</span>` }).join('')
+      const vars = `--cb-k:${th.k};--cb-s:${th.s};--cb-f:${th.f};--cb-c:${th.c};--cb-n:${th.n};background:${th.bg};color:${th.fg}`
+      return `<div class="x-b x-codebox">${b.title ? `<div class="x-codetitle" style="background:${th.chip};color:${th.chipfg}"><span>${esc(b.title)}</span>${b.lang ? `<span>${esc(b.lang)}</span>` : ''}</div>` : ''}<div class="x-code" style="${vars}">${!b.title && b.lang ? `<span class="x-lang">${esc(b.lang)}</span>` : ''}${body}</div></div>`
     }
     case 'table': {
       const rows = b.rows ?? []
