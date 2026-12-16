@@ -9,13 +9,33 @@ const KW = {
   SQL: 'SELECT FROM WHERE INSERT INTO VALUES UPDATE SET DELETE CREATE TABLE JOIN LEFT RIGHT INNER ON GROUP BY ORDER LIMIT AND OR NOT NULL AS DISTINCT select from where insert into values update set delete create table join on group by order limit and or not null as',
   Bash: 'if then else fi for do done while case esac function echo cd ls cat grep export sudo',
   C: `${COMMON} int char float double void struct typedef static const unsigned include define`,
-  HTML: '', CSS: '', JSON: 'true false null', Texto: '',
+  HTML: '', XML: '', CSS: '', JSON: 'true false null', Texto: '',
 }
 export const LANGS = Object.keys(KW)
 const esc = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 
+// Marcado (HTML / XML / FXML): comentarios, etiquetas (<?xml?>, <Button>, </a>), atributos y textos
+function markup(code) {
+  const re = /(<!--[\s\S]*?-->)|(<[?!][^>]*>)|(<\/?)([\w:.-]+)((?:"[^"]*"|'[^']*'|[^>"'])*?)(\/?>)/g
+  let out = ''
+  let last = 0
+  for (const m of code.matchAll(re)) {
+    out += esc(code.slice(last, m.index))
+    const [txt, com, decl, open, name, attrs, close] = m
+    if (com) out += `<span class="hl-c">${esc(txt)}</span>`
+    else if (decl) out += `<span class="hl-n">${esc(txt)}</span>`
+    else {
+      const at = attrs.replace(/([\w:.-]+)(=)?("[^"]*"|'[^']*')?/g, (a, k, eq, v) => `<span class="hl-f">${esc(k)}</span>${eq ? esc(eq) : ''}${v ? `<span class="hl-s">${esc(v)}</span>` : ''}`)
+      out += `${esc(open)}<span class="hl-k">${esc(name)}</span>${at}${esc(close)}`
+    }
+    last = m.index + txt.length
+  }
+  return out + esc(code.slice(last))
+}
+
 export function highlight(code, lang) {
   if (lang === 'Texto') return esc(code)
+  if (lang === 'HTML' || lang === 'XML') return markup(code)
   const kw = new Set((KW[lang] ?? '').split(' ').filter(Boolean))
   const line = lang === 'Python' || lang === 'Bash' ? '#[^\\n]*' : lang === 'SQL' ? '--[^\\n]*' : lang === 'HTML' ? '<!--[\\s\\S]*?-->' : lang === 'JSON' ? '(?!)' : '\\/\\/[^\\n]*|\\/\\*[\\s\\S]*?\\*\\/'
   const re = new RegExp(`(${line})|("(?:\\\\.|[^"\\\\\\n])*"|'(?:\\\\.|[^'\\\\\\n])*'|\`(?:\\\\.|[^\`\\\\])*\`)|(\\b\\d+(?:\\.\\d+)?\\b)|([A-Za-z_$][\\w$]*)(?=\\s*\\()|([A-Za-z_$][\\w$]*)`, 'g')
@@ -49,6 +69,7 @@ export function detectCode(raw) {
   const has = (re) => lines.filter((l) => re.test(l)).length
   const lang = {
     HTML: has(/<\/?[a-z][a-z0-9-]*(\s[^<>]*)?\/?>/i) >= Math.max(1, lines.length * 0.6) && /^\s*</.test(t) ? 6 : 0,
+    XML: /^\s*<\?(xml|import)\b/.test(t) ? 12 : 0,
     SQL: /^\s*(select|insert\s+into|update|delete\s+from|create\s+table|alter\s+table|with)\b/i.test(t) && /\b(from|into|set|values|table|where)\b/i.test(t) ? 6 : 0,
     Python: has(/^\s*(def|class)\s+\w+.*:\s*$/) * 3 + has(/^\s*(import \w+|from \w+(\.\w+)* import)\b/) * 2 + has(/^\s*(elif|except|with .* as)\b.*:\s*$/) * 2 + has(/\bprint\(|\bself\.|^\s*#\s/) + (/:\s*$/m.test(t) && !/[;{}]/.test(t) ? 1 : 0),
     Bash: has(/^#!.*\b(ba)?sh\b/) * 6 + has(/^\s*(\$ |sudo |apt(-get)? |npm |git |cd |ls\b|echo |chmod |export \w+=)/) * 2,
