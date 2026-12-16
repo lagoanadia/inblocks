@@ -250,6 +250,13 @@ export default function BlockEditor({ value, onChange, label = 'Documento', bar 
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const patch = (id, p) => commit(blocksRef.current.map((b) => (b.id === id ? { ...b, ...p } : b)))
   const indexOf = (id) => blocks.findIndex((b) => b.id === id)
+  // El menú de bloques se cierra al pulsar fuera de él
+  useEffect(() => {
+    if (!menu) return
+    const close = (e) => { if (!e.target.closest?.('.slash-menu')) setMenu(null) }
+    document.addEventListener('pointerdown', close)
+    return () => document.removeEventListener('pointerdown', close)
+  }, [!!menu])
   useEffect(() => {
     if (!menuFor) return
     const el = refs.current[menuFor]
