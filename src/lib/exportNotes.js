@@ -152,7 +152,7 @@ export function sheetCss(st) {
 ${st.stripes ? '.x-table tr:nth-child(even) td { background: color-mix(in srgb, var(--c) 7%, #fff); }' : ''}
 .x-table td + td, .x-table th + th { border-left: 1px solid color-mix(in srgb, var(--c) 18%, #fff); }
 .x-table tr + tr td { border-top: 1px solid color-mix(in srgb, var(--c) 18%, #fff); }
-.x-gal { display: grid; gap: 6px; } .x-gal img { width: 100%; height: 100%; object-fit: cover; border-radius: var(--r); display: block; }
+.x-gal { display: grid; gap: 6px; } .x-gal img { width: 100%; height: 100%; object-fit: contain; border-radius: var(--r); display: block; }
 .x-gal-row { grid-auto-flow: column; grid-auto-columns: 1fr; grid-template-rows: 160px; }
 .x-gal-grid { grid-template-columns: repeat(3, 1fr); grid-auto-rows: 120px; }
 .x-gal-mosaic { grid-template-columns: repeat(3, 1fr); grid-auto-rows: 110px; } .x-gal-mosaic img:first-child { grid-column: span 2; grid-row: span 2; }
