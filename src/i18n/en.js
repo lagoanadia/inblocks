@@ -133,7 +133,7 @@ const EN = {
 
   'Entreno': 'Workout', 'Escribir': 'Writing', 'Estirar': 'Stretching', 'Bicicleta': 'Cycling', 'Running': 'Running', 'Reiniciar': 'Reset', 'Foco {0}': 'Focus {0}', 'Pausa {0}': 'Break {0}', 'foco': 'focus', 'pausa': 'break',
   'sesiones': 'sessions', '{0} sesiones hoy': '{0} sessions today', '{0} sesión hoy': '{0} session today', 'raciones para lo que queda de semana': 'portions for the rest of the week', 'vasos': 'glasses', 'de': 'of', 'toca para pausar': 'tap to pause',
-  'Falta VITE_GOOGLE_CLIENT_ID (mira .env.example)': 'VITE_GOOGLE_CLIENT_ID is missing (see .env.example)',
+  'No se ha podido cargar el inicio de sesión con Google. Recarga la página.': "Couldn't load Google sign-in. Reload the page.", 'No se ha podido conectar con Google': "Couldn't connect to Google",
   'libros': 'books', 'veces': 'times', 'palabras': 'words', 'Ahorrar': 'Save', 'Aprender palabras': 'Learn words', '{0} de': '{0} of', 'de {0}': 'of {0}', '·': '·',
   'Elige tu nombre de usuario en Perfil para añadir amigos': 'Pick your username in Profile to add friends', 'Añadir amigos': 'Add friends', 'Avatar': 'Avatar',
   'Amigos': 'Friends', 'Feed': 'Feed', 'Retos': 'Challenges', 'Edificio': 'Building', 'Ajustes': 'Settings', 'Ver todo': 'See all', 'Tus amigos hoy': 'Your friends today', 'Comentar': 'Comment', '1 comentario': '1 comment', '{0} comentarios': '{0} comments',

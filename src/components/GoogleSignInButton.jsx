@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { getGoogleClientId } from '../lib/googleClientId.js'
 
 const GIS_SCRIPT = 'https://accounts.google.com/gsi/client'
 let scriptPromise = null // una sola carga del script aunque el componente se monte varias veces
@@ -27,15 +28,14 @@ export default function GoogleSignInButton({ onCredential }) {
   callbackRef.current = onCredential // siempre la versión más reciente del callback
 
   useEffect(() => {
-    const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID
-    if (!clientId) {
-      setError('Falta VITE_GOOGLE_CLIENT_ID (mira .env.example)')
-      return
-    }
     let cancelled = false
-    loadGoogleScript()
-      .then(() => {
+    let clientId = null
+    // El Client ID viene de la compilación o, si falta, del servidor
+    Promise.all([getGoogleClientId(), loadGoogleScript()])
+      .then(([id]) => {
         if (cancelled) return
+        clientId = id
+        if (!clientId) { setError('No se ha podido cargar el inicio de sesión con Google. Recarga la página.'); return }
         window.google.accounts.id.initialize({
           client_id: clientId,
           callback: (response) => callbackRef.current(response.credential),

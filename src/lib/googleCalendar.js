@@ -5,6 +5,7 @@
  * El permiso (token) dura ~1 h y solo vive en esta pestaña; nunca pasa por nuestro servidor.
  */
 import { loadGoogleScript } from '../components/GoogleSignInButton.jsx'
+import { getGoogleClientId } from './googleClientId.js'
 
 const SCOPE = 'https://www.googleapis.com/auth/calendar.events'
 const API = 'https://www.googleapis.com/calendar/v3/calendars/primary/events'
@@ -21,8 +22,8 @@ export const hasToken = () => Boolean(token())
 
 /** Pide permiso a Google (abre su ventanita). Debe llamarse desde un clic. */
 export async function connect() {
-  await loadGoogleScript()
-  const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID
+  const [clientId] = await Promise.all([getGoogleClientId(), loadGoogleScript()])
+  if (!clientId) throw new Error('No se ha podido conectar con Google')
   return new Promise((resolve, reject) => {
     const client = window.google.accounts.oauth2.initTokenClient({
       client_id: clientId,

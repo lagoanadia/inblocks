@@ -27,8 +27,10 @@ import recipes from './routes/recipes.js'
 import files from './routes/files.js'
 import projects from './routes/projects.js'
 import tasknotes from './routes/tasknotes.js'
+import config from './routes/config.js'
 
 const ROUTES = {
+  '/api/config': config,
   '/api/auth/google': google,
   '/api/auth/me': me,
   '/api/auth/logout': logout,
